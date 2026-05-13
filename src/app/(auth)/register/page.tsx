@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ArrowLeft, Check } from "lucide-react";
-import { ClayBtn, ClayCard, ClayInput, C, shadows } from "@/clay/ClayElements";
+import {
+  ClayBtn,
+  ClayCard,
+  ClayInput,
+  C,
+  shadows,
+} from "@/components/clay/ClayElements";
 
 const font = "var(--font-mcm)";
 

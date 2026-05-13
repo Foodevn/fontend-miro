@@ -12,8 +12,8 @@ import {
   X,
   ChevronRight,
 } from "lucide-react";
-import { ImageWithFallback } from "@/figma/ImageWithFallback";
-import { ClayBtn, ClayCard, C, shadows } from "@/clay/ClayElements";
+import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
+import { ClayBtn, ClayCard, C, shadows } from "@/components/clay/ClayElements";
 
 /* --- Data --------------------------------------------------------------- */
 const features = [

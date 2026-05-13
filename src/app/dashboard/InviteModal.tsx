@@ -12,7 +12,7 @@ import {
   Shield,
   Eye,
 } from "lucide-react";
-import { ClayBtn, C, shadows } from "@/clay/ClayElements";
+import { ClayBtn, C, shadows } from "@/components/clay/ClayElements";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 type Role = "admin" | "editor" | "viewer";

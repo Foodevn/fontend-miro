@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ClayBtn, C, shadows } from "@/clay/ClayElements";
+import { ClayBtn, C, shadows } from "@/components/clay/ClayElements";
 import { InviteModal } from "./InviteModal";
 
 /* ─── Data ───────────────────────────────────────────────────────────────── */
