@@ -1,7 +1,4 @@
-"use client";
-
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowRight,
   Users,
@@ -13,7 +10,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
-import { ClayBtn, ClayCard, C, shadows } from "@/components/clay/ClayElements";
+import { ClayBtn, ClayCard, shadows } from "@/components/clay/ClayElements";
+import { C } from "@/components/clay/color";
 
 /* --- Data --------------------------------------------------------------- */
 const features = [
@@ -124,13 +122,10 @@ function Starburst({
 
 /* --- LandingPage -------------------------------------------------------- */
 export default function LandingPage() {
-  const router = useRouter();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [hovNav, setHovNav] = useState<string | null>(null);
-
   return (
     <div
       style={{
+        userSelect: "none",
         minHeight: "100vh",
         background: C.bg,
         fontFamily: font,
@@ -231,7 +226,13 @@ export default function LandingPage() {
           padding: "12px 20px",
         }}
       >
+        <input
+          id="mobile-nav-toggle"
+          type="checkbox"
+          className="mobile-nav-toggle"
+        />
         <div
+          className="nav-bar"
           style={{
             maxWidth: 1100,
             margin: "0 auto",
@@ -282,14 +283,12 @@ export default function LandingPage() {
             {["Tính năng", "Trường hợp dùng", "Mẫu", "Bảng giá"].map((item) => (
               <button
                 key={item}
-                onMouseEnter={() => setHovNav(item)}
-                onMouseLeave={() => setHovNav(null)}
                 style={{
                   padding: "6px 13px",
                   borderRadius: 3,
                   border: "none",
-                  background: hovNav === item ? C.bgLight : "transparent",
-                  color: hovNav === item ? C.terra : C.inkMid,
+                  background: "transparent",
+                  color: C.inkMid,
                   fontFamily: font,
                   fontWeight: 600,
                   fontSize: 13,
@@ -297,6 +296,7 @@ export default function LandingPage() {
                   cursor: "pointer",
                   transition: "all 0.15s ease",
                 }}
+                className="nav-link"
               >
                 {item}
               </button>
@@ -305,25 +305,18 @@ export default function LandingPage() {
 
           {/* CTAs */}
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <ClayBtn
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/login")}
-            >
+            <ClayBtn variant="ghost" size="sm" href="/login">
               Đăng nhập
             </ClayBtn>
-            <ClayBtn
-              variant="primary"
-              size="sm"
-              onClick={() => router.push("/register")}
-            >
+            <ClayBtn variant="primary" size="sm" href="/register">
               Bắt đầu miễn phí
             </ClayBtn>
           </div>
 
           {/* Mobile toggle */}
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
+          <label
+            htmlFor="mobile-nav-toggle"
+            aria-label="Toggle mobile menu"
             style={{
               display: "none",
               border: "none",
@@ -333,74 +326,66 @@ export default function LandingPage() {
             }}
             className="mobile-toggle"
           >
-            {mobileOpen ? (
-              <X style={{ width: 20, height: 20, color: C.terra }} />
-            ) : (
+            <span className="icon-open">
               <Menu style={{ width: 20, height: 20, color: C.terra }} />
-            )}
-          </button>
+            </span>
+            <span className="icon-close">
+              <X style={{ width: 20, height: 20, color: C.terra }} />
+            </span>
+          </label>
         </div>
 
-        {mobileOpen && (
-          <div
-            style={{
-              maxWidth: 1100,
-              margin: "8px auto 0",
-              background: "rgba(253,248,243,0.97)",
-              borderRadius: 6,
-              padding: 14,
-              boxShadow: shadows.card,
-              border: `1px solid rgba(44,36,22,0.08)`,
-            }}
-          >
-            {["Tính năng", "Trường hợp dùng", "Mẫu", "Bảng giá"].map((item) => (
-              <button
-                key={item}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "9px 12px",
-                  borderRadius: 3,
-                  border: "none",
-                  background: "transparent",
-                  fontFamily: font,
-                  fontWeight: 600,
-                  fontSize: 13,
-                  color: C.inkMid,
-                  cursor: "pointer",
-                }}
-              >
-                {item}
-              </button>
-            ))}
-            <div
+        <div
+          className="mobile-menu"
+          style={{
+            maxWidth: 1100,
+            margin: "8px auto 0",
+            background: "rgba(253,248,243,0.97)",
+            borderRadius: 6,
+            padding: 14,
+            boxShadow: shadows.card,
+            border: `1px solid rgba(44,36,22,0.08)`,
+          }}
+        >
+          {["Tính năng", "Trường hợp dùng", "Mẫu", "Bảng giá"].map((item) => (
+            <button
+              key={item}
               style={{
-                borderTop: `1px solid rgba(44,36,22,0.08)`,
-                margin: "8px 0",
-                paddingTop: 8,
-                display: "flex",
-                flexDirection: "column",
-                gap: 7,
+                display: "block",
+                width: "100%",
+                textAlign: "left",
+                padding: "9px 12px",
+                borderRadius: 3,
+                border: "none",
+                background: "transparent",
+                fontFamily: font,
+                fontWeight: 600,
+                fontSize: 13,
+                color: C.inkMid,
+                cursor: "pointer",
               }}
             >
-              <ClayBtn
-                variant="ghost"
-                fullWidth
-                onClick={() => router.push("/login")}
-              >
-                Đăng nhập
-              </ClayBtn>
-              <ClayBtn
-                variant="primary"
-                fullWidth
-                onClick={() => router.push("/register")}
-              >
-                Bắt đầu miễn phí
-              </ClayBtn>
-            </div>
+              {item}
+            </button>
+          ))}
+          <div
+            style={{
+              borderTop: `1px solid rgba(44,36,22,0.08)`,
+              margin: "8px 0",
+              paddingTop: 8,
+              display: "flex",
+              flexDirection: "column",
+              gap: 7,
+            }}
+          >
+            <ClayBtn variant="ghost" fullWidth href="/login">
+              Đăng nhập
+            </ClayBtn>
+            <ClayBtn variant="primary" fullWidth href="/register">
+              Bắt đầu miễn phí
+            </ClayBtn>
           </div>
-        )}
+        </div>
       </div>
 
       {/* -- Hero -- */}
@@ -487,19 +472,11 @@ export default function LandingPage() {
               marginBottom: 14,
             }}
           >
-            <ClayBtn
-              variant="primary"
-              size="lg"
-              onClick={() => router.push("/register")}
-            >
+            <ClayBtn variant="primary" size="lg" href="/register">
               Bắt đầu ngay — Miễn phí{" "}
               <ArrowRight style={{ width: 16, height: 16 }} />
             </ClayBtn>
-            <ClayBtn
-              variant="white"
-              size="lg"
-              onClick={() => router.push("/login")}
-            >
+            <ClayBtn variant="white" size="lg" href="/login">
               Đăng nhập
             </ClayBtn>
           </div>
@@ -733,74 +710,74 @@ export default function LandingPage() {
             }}
           >
             {useCases.map((uc, i) => (
-              <ClayCard
-                key={uc.title}
-                hover
-                padding="18px 20px"
-                radius={6}
-                onClick={() => router.push("/register")}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 14,
-                  background: i % 2 === 0 ? C.white : C.bgLight,
-                }}
-              >
-                <div
+              <Link key={uc.title} href="/register" className="usecase-link">
+                <ClayCard
+                  hover
+                  padding="18px 20px"
+                  radius={6}
                   style={{
-                    width: 46,
-                    height: 46,
-                    borderRadius: 4,
-                    background: [
-                      C.mustardLight,
-                      "#e8f0ec",
-                      C.steelLight,
-                      C.coralLight,
-                      C.bgLight,
-                      C.mustardLight,
-                    ][i % 6],
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 22,
-                    flexShrink: 0,
-                    border: `1px solid rgba(44,36,22,0.08)`,
+                    gap: 14,
+                    background: i % 2 === 0 ? C.white : C.bgLight,
                   }}
                 >
-                  {uc.icon}
-                </div>
-                <div style={{ flex: 1 }}>
                   <div
                     style={{
-                      fontFamily: font,
-                      fontWeight: 700,
-                      fontSize: 14,
-                      color: C.ink,
-                      marginBottom: 3,
+                      width: 46,
+                      height: 46,
+                      borderRadius: 4,
+                      background: [
+                        C.mustardLight,
+                        "#e8f0ec",
+                        C.steelLight,
+                        C.coralLight,
+                        C.bgLight,
+                        C.mustardLight,
+                      ][i % 6],
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 22,
+                      flexShrink: 0,
+                      border: `1px solid rgba(44,36,22,0.08)`,
                     }}
                   >
-                    {uc.title}
+                    {uc.icon}
                   </div>
-                  <div
+                  <div style={{ flex: 1 }}>
+                    <div
+                      style={{
+                        fontFamily: font,
+                        fontWeight: 700,
+                        fontSize: 14,
+                        color: C.ink,
+                        marginBottom: 3,
+                      }}
+                    >
+                      {uc.title}
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: font,
+                        fontWeight: 400,
+                        fontSize: 12,
+                        color: C.inkLight,
+                      }}
+                    >
+                      {uc.desc}
+                    </div>
+                  </div>
+                  <ChevronRight
                     style={{
-                      fontFamily: font,
-                      fontWeight: 400,
-                      fontSize: 12,
-                      color: C.inkLight,
+                      width: 14,
+                      height: 14,
+                      color: C.muted,
+                      flexShrink: 0,
                     }}
-                  >
-                    {uc.desc}
-                  </div>
-                </div>
-                <ChevronRight
-                  style={{
-                    width: 14,
-                    height: 14,
-                    color: C.muted,
-                    flexShrink: 0,
-                  }}
-                />
-              </ClayCard>
+                  />
+                </ClayCard>
+              </Link>
             ))}
           </div>
         </div>
@@ -893,17 +870,13 @@ export default function LandingPage() {
                 position: "relative",
               }}
             >
-              <ClayBtn
-                variant="white"
-                size="lg"
-                onClick={() => router.push("/register")}
-              >
+              <ClayBtn variant="white" size="lg" href="/register">
                 Tạo tài khoản miễn phí
               </ClayBtn>
               <ClayBtn
                 variant="ghost"
                 size="lg"
-                onClick={() => router.push("/login")}
+                href="/login"
                 style={
                   {
                     borderColor: "rgba(253,248,243,0.3)",
@@ -1041,12 +1014,12 @@ export default function LandingPage() {
                           textDecoration: "none",
                           transition: "color 0.14s",
                         }}
-                        onMouseEnter={(e) =>
-                          (e.currentTarget.style.color = C.mustard)
-                        }
-                        onMouseLeave={(e) =>
-                          (e.currentTarget.style.color = C.sidebarMuted)
-                        }
+                        // onMouseEnter={(e) =>
+                        //   (e.currentTarget.style.color = C.mustard)
+                        // }
+                        // onMouseLeave={(e) =>
+                        //   (e.currentTarget.style.color = C.sidebarMuted)
+                        // }
                       >
                         {link}
                       </a>
@@ -1099,8 +1072,20 @@ export default function LandingPage() {
       </footer>
 
       <style>{`
+        .nav-link:hover { background: ${C.bgLight}; color: ${C.terra}; }
+        .usecase-link { display: block; text-decoration: none; color: inherit; }
+        .usecase-link:focus-visible { outline: 2px solid ${C.terra}; outline-offset: 2px; }
+        .mobile-nav-toggle { display: none; }
+        .mobile-menu { display: none; }
+        .mobile-toggle .icon-open,
+        .mobile-toggle .icon-close { display: inline-flex; }
+        .mobile-nav-toggle + .nav-bar .icon-close { display: none; }
+        .mobile-nav-toggle:checked + .nav-bar .icon-open { display: none; }
+        .mobile-nav-toggle:checked + .nav-bar .icon-close { display: inline-flex; }
+        .mobile-nav-toggle:checked ~ .mobile-menu { display: block; }
         @media (min-width: 768px) { .md-nav { display: flex !important; } .mobile-toggle { display: none !important; } }
         @media (max-width: 767px) { .md-nav { display: none !important; } .mobile-toggle { display: flex !important; } }
+        @media (min-width: 768px) { .mobile-menu { display: none !important; } }
       `}</style>
     </div>
   );

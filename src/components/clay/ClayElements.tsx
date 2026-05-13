@@ -1,36 +1,13 @@
+"use client";
+
+import Link from "next/link";
 import { useState } from "react";
+import { C } from "@/components/clay/color";
 
 /* ─── MCM Color System ───────────────────────────────────────────────────────
    Mid-Century Modern palette — warm, earthy, optimistic.
    Primary accents: terracotta, mustard, olive, steel blue, coral.
 ──────────────────────────────────────────────────────────────────────────── */
-export const C = {
-  bg: "#f5e6d3",
-  bgLight: "#faf2e8",
-  white: "#fdf8f3",
-  ink: "#2c2416",
-  inkMid: "#4a3728",
-  inkLight: "#6b5d4f",
-  muted: "#8b7355",
-  terra: "#d97642",
-  terraDark: "#b85e30",
-  terraLight: "#f0c4a0",
-  mustard: "#d4a574",
-  mustardLight: "#f0dfc0",
-  olive: "#4a7c59",
-  oliveLight: "#c4d9cc",
-  steel: "#7d9ba8",
-  steelLight: "#c8dde6",
-  coral: "#e57a77",
-  coralLight: "#f5c4c2",
-  walnut: "#6b5d4f",
-  teak: "#8b7355",
-  sidebar: "#2e2218",
-  sidebarMid: "#3d2f20",
-  sidebarLight: "#4d3c28",
-  sidebarText: "#e8d5c0",
-  sidebarMuted: "#a08870",
-};
 
 /* ─── Shadow presets ─────────────────────────────────────────────────────── */
 export const shadows = {
@@ -57,6 +34,9 @@ const ease = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
 interface ClayBtnProps {
   children: React.ReactNode;
   onClick?: () => void;
+  href?: string;
+  target?: string;
+  rel?: string;
   variant?: "primary" | "white" | "pink" | "ghost";
   size?: "sm" | "md" | "lg";
   className?: string;
@@ -69,6 +49,9 @@ interface ClayBtnProps {
 export function ClayBtn({
   children,
   onClick,
+  href,
+  target,
+  rel,
   variant = "primary",
   size = "md",
   className = "",
@@ -138,6 +121,61 @@ export function ClayBtn({
       ? shadows.btnHover
       : shadows.btn;
   const translateY = pressed ? "1px" : hovered ? "-2px" : "0";
+  const buttonStyle: React.CSSProperties = {
+    background: bg,
+    color: vs.text,
+    border: vs.border ?? "none",
+    boxShadow: shadow,
+    transform: `translateY(${translateY})`,
+    transition: `all 0.18s ${smooth}`,
+    borderRadius: ss.borderRadius,
+    padding: ss.padding,
+    fontSize: ss.fontSize,
+    fontFamily: "var(--font-mcm)",
+    fontWeight: 700,
+    letterSpacing: ss.letterSpacing,
+    textTransform: "uppercase",
+    cursor: disabled ? "not-allowed" : "pointer",
+    opacity: disabled ? 0.55 : 1,
+    width: fullWidth ? "100%" : undefined,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    textDecoration: "none",
+    pointerEvents: disabled ? "none" : undefined,
+    ...style,
+  };
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        target={target}
+        rel={rel}
+        aria-disabled={disabled}
+        tabIndex={disabled ? -1 : 0}
+        onClick={(event) => {
+          if (disabled) {
+            event.preventDefault();
+            return;
+          }
+          onClick?.();
+        }}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => {
+          setHovered(false);
+          setPressed(false);
+        }}
+        onMouseDown={() => setPressed(true)}
+        onMouseUp={() => setPressed(false)}
+        style={buttonStyle}
+        className={className}
+      >
+        {children}
+      </Link>
+    );
+  }
 
   return (
     <button
@@ -151,29 +189,7 @@ export function ClayBtn({
       }}
       onMouseDown={() => setPressed(true)}
       onMouseUp={() => setPressed(false)}
-      style={{
-        background: bg,
-        color: vs.text,
-        border: vs.border ?? "none",
-        boxShadow: shadow,
-        transform: `translateY(${translateY})`,
-        transition: `all 0.18s ${smooth}`,
-        borderRadius: ss.borderRadius,
-        padding: ss.padding,
-        fontSize: ss.fontSize,
-        fontFamily: "var(--font-mcm)",
-        fontWeight: 700,
-        letterSpacing: ss.letterSpacing,
-        textTransform: "uppercase",
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.55 : 1,
-        width: fullWidth ? "100%" : undefined,
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 7,
-        ...style,
-      }}
+      style={buttonStyle}
       className={className}
     >
       {children}
