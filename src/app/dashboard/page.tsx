@@ -11,7 +11,6 @@ import {
   List,
   Sparkles,
   MoreVertical,
-  ChevronDown,
   ArrowLeft,
   Zap,
   Settings,
