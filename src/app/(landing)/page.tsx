@@ -6,7 +6,7 @@ import { C } from "@/components/clay/color";
 
 import { features, stats, useCases } from "@/data/LandingData";
 const font = "var(--font-mcm)";
-const smooth = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
+// const smooth = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
 
 /* --- Starburst decoration ----------------------------------------------- */
 function Starburst({
