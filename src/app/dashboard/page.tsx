@@ -485,6 +485,7 @@ export default function Dashboard() {
   return (
     <div
       style={{
+        userSelect: "none",
         display: "flex",
         height: "100vh",
         background: C.bg,

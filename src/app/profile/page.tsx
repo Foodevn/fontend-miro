@@ -623,6 +623,7 @@ export default function Profile() {
   return (
     <div
       style={{
+        userSelect: "none",
         minHeight: "100vh",
         background: C.bg,
         fontFamily: font,
