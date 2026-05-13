@@ -18,8 +18,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ClayBtn, C, shadows } from "@/components/clay/ClayElements";
+import { ClayBtn, shadows } from "@/components/clay/ClayElements";
 import { InviteModal } from "./InviteModal";
+import { C } from "@/components/clay/color";
 
 /* ─── Data ───────────────────────────────────────────────────────────────── */
 const templates = [

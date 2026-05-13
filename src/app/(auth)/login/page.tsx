@@ -7,9 +7,9 @@ import {
   ClayBtn,
   ClayCard,
   ClayInput,
-  C,
   shadows,
 } from "@/components/clay/ClayElements";
+import { C } from "@/components/clay/color";
 
 const font = "var(--font-mcm)";
 

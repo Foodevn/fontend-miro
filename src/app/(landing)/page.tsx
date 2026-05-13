@@ -304,7 +304,10 @@ export default function LandingPage() {
           </nav>
 
           {/* CTAs */}
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div
+            style={{ display: "flex", gap: 8, alignItems: "center" }}
+            className="md-nav"
+          >
             <ClayBtn variant="ghost" size="sm" href="/login">
               Đăng nhập
             </ClayBtn>

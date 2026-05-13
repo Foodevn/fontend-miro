@@ -7,9 +7,9 @@ import {
   ClayBtn,
   ClayCard,
   ClayInput,
-  C,
   shadows,
 } from "@/components/clay/ClayElements";
+import { C } from "@/components/clay/color";
 
 const font = "var(--font-mcm)";
 
@@ -21,6 +21,7 @@ const perks = [
 ];
 
 export default function Register() {
+ 
   const router = useRouter();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [showPw, setShowPw] = useState(false);
