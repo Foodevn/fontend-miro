@@ -330,6 +330,15 @@ export function ClayInput({
 
 /* ─── MCM Atomic Background ──────────────────────────────────────────────── */
 export function ClayBg() {
+  const starburstLines = Array.from({ length: 20 }, (_, i) => {
+    const angle = (i * Math.PI) / 10;
+    return {
+      x: (Math.cos(angle) * 220).toFixed(6),
+      y: (Math.sin(angle) * 220).toFixed(6),
+      strokeWidth: i % 2 === 0 ? 2.5 : 1.2,
+    };
+  });
+
   return (
     <div
       style={{
@@ -358,15 +367,15 @@ export function ClayBg() {
         fill="none"
       >
         <g transform="translate(240,240)">
-          {Array.from({ length: 20 }).map((_, i) => (
+          {starburstLines.map((line, i) => (
             <line
               key={i}
               x1="0"
               y1="0"
-              x2={Math.cos((i * Math.PI) / 10) * 220}
-              y2={Math.sin((i * Math.PI) / 10) * 220}
+              x2={line.x}
+              y2={line.y}
               stroke={C.terra}
-              strokeWidth={i % 2 === 0 ? 2.5 : 1.2}
+              strokeWidth={line.strokeWidth}
             />
           ))}
           <circle cx="0" cy="0" r="18" fill={C.terra} />

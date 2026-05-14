@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, useRef, useEffect } from "react";
 import {
   X,
@@ -85,8 +87,6 @@ const roleOptions = [
 
 const font = "var(--font-mcm)";
 const smooth = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
-const INVITE_LINK = `${window.location.origin}/board/ai-playground/invite`;
-
 /* ─── RoleDropdown ───────────────────────────────────────────────────────── */
 function RoleDropdown({
   value,
@@ -333,6 +333,11 @@ export function InviteModal({ onClose }: { onClose: () => void }) {
   const [emailError, setEmailError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const inviteLink =
+    typeof window === "undefined"
+      ? ""
+      : `${window.location.origin}/board/ai-playground/invite`;
+
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
@@ -395,7 +400,7 @@ export function InviteModal({ onClose }: { onClose: () => void }) {
   }
 
   function copyLink() {
-    navigator.clipboard.writeText(INVITE_LINK).catch(() => {});
+    navigator.clipboard.writeText(inviteLink).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -793,7 +798,7 @@ export function InviteModal({ onClose }: { onClose: () => void }) {
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {INVITE_LINK}
+                  {inviteLink}
                 </span>
                 <button
                   onClick={copyLink}
