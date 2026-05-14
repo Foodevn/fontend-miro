@@ -3,8 +3,6 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 
-import { Excalidraw } from "@excalidraw/excalidraw";
-import "@excalidraw/excalidraw/index.css";
 import {
   MoreHorizontal,
   Play,
@@ -17,6 +15,13 @@ import {
   Download,
   ArrowLeft,
 } from "lucide-react";
+
+import dynamic from "next/dynamic";
+
+const TldrawWrapper = dynamic(
+  () => import("@/components/board/TldrawWrapper"),
+  { ssr: false },
+);
 
 const font = "var(--font-mcm)";
 
@@ -367,26 +372,7 @@ export default function BoardEditor() {
 
       {/* ── Canvas ── */}
       <div style={{ flex: 1, position: "relative", minHeight: 0 }}>
-        {/* <Excalidraw
-          excalidrawAPI={(api: any) => setExcalidrawAPI(api)}
-          theme="light"
-          initialData={{
-            appState: {
-              viewBackgroundColor: "#faf2e8",
-              gridSize: 20,
-              currentItemFontFamily: 1,
-              currentItemFontSize: 20,
-            },
-            scrollToContent: true,
-          }}
-          UIOptions={{
-            canvasActions: {
-              export: { saveFileToDisk: true },
-              toggleTheme: true,
-              saveAsImage: true,
-            },
-          }}
-        /> */}
+        <TldrawWrapper />
       </div>
     </div>
   );
