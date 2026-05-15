@@ -28,31 +28,12 @@ const font = "var(--font-mcm)";
 export default function BoardEditor() {
   const router = useRouter();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [excalidrawAPI, setExcalidrawAPI] = useState<any>(null);
 
   const [collaborators] = useState([
     { id: "1", name: "Bạn", color: "#d97642" },
     { id: "2", name: "Alice", color: "#7d9ba8" },
     { id: "3", name: "Bob", color: "#4a7c59" },
   ]);
-
-  const handleExport = useCallback(() => {
-    if (!excalidrawAPI) return;
-    try {
-      const elements = excalidrawAPI.getSceneElements();
-      const appState = excalidrawAPI.getAppState();
-      const data = JSON.stringify({ elements, appState }, null, 2);
-      const blob = new Blob([data], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "board.excalidraw";
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error("Export failed", err);
-    }
-  }, [excalidrawAPI]);
 
   const btnBase: React.CSSProperties = {
     display: "flex",
@@ -316,7 +297,9 @@ export default function BoardEditor() {
 
           {/* Export */}
           <button
-            onClick={handleExport}
+            onClick={() => {
+              console.log("todo: export ");
+            }}
             title="Xuất file"
             style={btnBase}
             onMouseEnter={(e) => {
