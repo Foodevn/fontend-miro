@@ -22,6 +22,7 @@ import { BoardRow } from "./(component)/BoardRow";
 import { IconBtn } from "./(component)/IconBtn";
 import { BoardGridCard } from "./(component)/BoardGridCard";
 import { NavItem } from "./(component)/NavItem";
+import { CreateBoardModal } from "./(component)/CreateBoardModal";
 /* ─── Constants ──────────────────────────────────────────────────────────── */
 const font = "var(--font-mcm)";
 
@@ -69,6 +70,7 @@ export default function Dashboard() {
   const [activeNav, setActiveNav] = useState("home");
   const [avatarMenu, setAvatarMenu] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
 
   return (
     <div
@@ -151,7 +153,7 @@ export default function Dashboard() {
                     textTransform: "uppercase",
                   }}
                 >
-                  Gói miễn phí
+                  xin chào
                 </div>
               </div>
             </div>
@@ -405,7 +407,7 @@ export default function Dashboard() {
             >
               miro
             </span>
-            <div
+            {/* <div
               style={{
                 padding: "2px 9px",
                 borderRadius: 2,
@@ -419,7 +421,7 @@ export default function Dashboard() {
               }}
             >
               Miễn phí
-            </div>
+            </div> */}
           </div>
 
           {/* Right actions */}
@@ -431,9 +433,9 @@ export default function Dashboard() {
             >
               <Users style={{ width: 13, height: 13 }} /> Mời thành viên
             </ClayBtn>
-            <ClayBtn variant="primary" size="sm" onClick={() => {}}>
+            {/* <ClayBtn variant="primary" size="sm" onClick={() => {}}>
               <Zap style={{ width: 12, height: 12 }} /> Nâng cấp
-            </ClayBtn>
+            </ClayBtn> */}
             <IconBtn title="Thông báo">
               <Bell style={{ width: 16, height: 16 }} />
             </IconBtn>
@@ -688,7 +690,7 @@ export default function Dashboard() {
               <ClayBtn
                 variant="primary"
                 size="sm"
-                onClick={() => router.push("/board")}
+                onClick={() => setCreateOpen(true)}
               >
                 <Plus style={{ width: 13, height: 13 }} /> Tạo mới
               </ClayBtn>
@@ -880,7 +882,7 @@ export default function Dashboard() {
                 <BoardRow
                   key={b.name}
                   board={b}
-                  onClick={() => router.push("/board")}
+                  onClick={() => router.push("/board/1")}
                 />
               ))}
             </div>
@@ -896,7 +898,7 @@ export default function Dashboard() {
                 <BoardGridCard
                   key={b.name}
                   board={b}
-                  onClick={() => router.push("/board")}
+                  onClick={() => router.push("/board/1")}
                 />
               ))}
             </div>
@@ -905,6 +907,15 @@ export default function Dashboard() {
       </div>
 
       {inviteOpen && <InviteModal onClose={() => setInviteOpen(false)} />}
+      {createOpen && (
+        <CreateBoardModal
+          onClose={() => setCreateOpen(false)}
+          onConfirm={(_name, _templateId) => {
+            setCreateOpen(false);
+            () => router.push("/board/1");
+          }}
+        />
+      )}
 
       <style>{`
         @media (max-width: 640px) {

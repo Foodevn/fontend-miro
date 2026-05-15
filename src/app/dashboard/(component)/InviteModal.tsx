@@ -56,6 +56,14 @@ const existingMembers: Member[] = [
     color: C.steel,
     initial: "B",
   },
+  {
+    id: "4",
+    name: "Bob Trần",
+    email: "bob@startup.io",
+    role: "viewer",
+    color: C.steel,
+    initial: "B",
+  },
 ];
 
 const roleOptions = [
