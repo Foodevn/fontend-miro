@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ArrowLeft, Check } from "lucide-react";
 import {
@@ -10,6 +10,9 @@ import {
   shadows,
 } from "@/components/clay/ClayElements";
 import { C } from "@/components/clay/color";
+import { createClient } from "@/utils/supabase/client";
+
+const supabase = createClient();
 
 const font = "var(--font-mcm)";
 
@@ -21,7 +24,6 @@ const perks = [
 ];
 
 export default function Register() {
- 
   const router = useRouter();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [showPw, setShowPw] = useState(false);
@@ -29,10 +31,27 @@ export default function Register() {
   const [error, setError] = useState("");
   const [googleHov, setGoogleHov] = useState(false);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    const checkSession = async () => {
+      const { data } = await supabase.auth.getUser();
+      if (isMounted && data.user) {
+        router.replace("/dashboard");
+      }
+    };
+
+    void checkSession();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [router]);
+
   const update = (field: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!form.name || !form.email || !form.password) {
@@ -44,18 +63,48 @@ export default function Register() {
       return;
     }
     setLoading(true);
-    setTimeout(() => {
+
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: form.email,
+      password: form.password,
+      options: {
+        data: {
+          full_name: form.name,
+        },
+        emailRedirectTo: `${window.location.origin}/login`,
+      },
+    });
+
+    if (signUpError) {
+      setError(signUpError.message);
       setLoading(false);
-      router.push("/dashboard");
-    }, 1000);
+      return;
+    }
+
+    if (data.session) {
+      router.replace("/dashboard");
+    } else {
+      setError(
+        "Đã tạo tài khoản. Hãy kiểm tra email để xác minh trước khi đăng nhập.",
+      );
+    }
+
+    setLoading(false);
   };
 
-  const handleGoogle = () => {
+  const handleGoogle = async () => {
     setLoading(true);
-    setTimeout(() => {
+    const { error: googleError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/dashboard`,
+      },
+    });
+
+    if (googleError) {
+      setError(googleError.message);
       setLoading(false);
-      router.push("/dashboard");
-    }, 800);
+    }
   };
 
   const pwStrength = (() => {

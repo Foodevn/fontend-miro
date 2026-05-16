@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import {
@@ -11,38 +11,75 @@ import {
 } from "@/components/clay/ClayElements";
 import { C } from "@/components/clay/color";
 import { AtomDecor } from "./AtomDecor";
+import { createClient } from "@/utils/supabase/client";
+
+const supabase = createClient();
 
 const font = "var(--font-mcm)";
 
 export default function Login() {
   const router = useRouter();
-  const [email, setEmail] = useState("ten@gamil.com");
-  const [password, setPassword] = useState("12");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [googleHov, setGoogleHov] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    let isMounted = true;
+
+    const checkSession = async () => {
+      const { data } = await supabase.auth.getUser();
+      if (isMounted && data.user) {
+        router.replace("/dashboard");
+      }
+    };
+
+    void checkSession();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [router, supabase]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!email || !password) {
       setError("Vui lòng nhập đầy đủ thông tin.");
       return;
     }
+
     setLoading(true);
-    setTimeout(() => {
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (signInError) {
+      setError(signInError.message);
       setLoading(false);
-      router.push("/dashboard");
-    }, 1000);
+      return;
+    }
+
+    router.replace("/dashboard");
+    setLoading(false);
   };
 
-  const handleGoogle = () => {
+  const handleGoogle = async () => {
     setLoading(true);
-    setTimeout(() => {
+    const { error: googleError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/dashboard`,
+      },
+    });
+
+    if (googleError) {
+      setError(googleError.message);
       setLoading(false);
-      router.push("/dashboard");
-    }, 800);
+    }
   };
 
   return (
