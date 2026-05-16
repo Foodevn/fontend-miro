@@ -10,7 +10,6 @@ import {
   Grid3x3,
   List,
   ArrowLeft,
-  Zap,
   Settings,
 } from "lucide-react";
 import { useState } from "react";
@@ -23,6 +22,7 @@ import { IconBtn } from "./(component)/IconBtn";
 import { BoardGridCard } from "./(component)/BoardGridCard";
 import { NavItem } from "./(component)/NavItem";
 import { CreateBoardModal } from "./(component)/CreateBoardModal";
+import { CreateSpaceModal } from "./(component)/CreateSpaceModal";
 /* ─── Constants ──────────────────────────────────────────────────────────── */
 const font = "var(--font-mcm)";
 
@@ -71,6 +71,7 @@ export default function Dashboard() {
   const [avatarMenu, setAvatarMenu] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [spaceOpen, setSpaceOpen] = useState(false);
 
   return (
     <div
@@ -912,11 +913,16 @@ export default function Dashboard() {
           onClose={() => setCreateOpen(false)}
           onConfirm={(_name, _templateId) => {
             setCreateOpen(false);
-            () => router.push("/board/1");
+            router.push("/board/1");
           }}
         />
       )}
-
+      {spaceOpen && (
+        <CreateSpaceModal
+          onClose={() => setSpaceOpen(false)}
+          onConfirm={() => setSpaceOpen(false)}
+        />
+      )}
       <style>{`
         @media (max-width: 640px) {
           .col-owner { display: none !important; }
