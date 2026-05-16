@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import {
@@ -9,6 +9,7 @@ import {
   ClayInput,
   shadows,
 } from "@/components/clay/ClayElements";
+import { FloatingToast } from "@/components/clay/FloatingToast";
 import { C } from "@/components/clay/color";
 import { AtomDecor } from "./AtomDecor";
 import { createClient } from "@/utils/supabase/client";
@@ -19,12 +20,36 @@ const font = "var(--font-mcm)";
 
 export default function Login() {
   const router = useRouter();
+  const loginTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [googleHov, setGoogleHov] = useState(false);
+
+  const [toast, setToast] = useState<{
+    show: boolean;
+    message: string;
+    tone: "success" | "error" | "info";
+  }>(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("toast") === "logout-success") {
+        return {
+          show: true,
+          message: "Đã đăng xuất thành công.",
+          tone: "success" as const,
+        };
+      }
+    }
+
+    return {
+      show: false,
+      message: "",
+      tone: "success" as const,
+    };
+  });
 
   useEffect(() => {
     let isMounted = true;
@@ -38,16 +63,48 @@ export default function Login() {
 
     void checkSession();
 
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const toastValue = params.get("toast");
+
+      if (toastValue === "logout-success") {
+        if (loginTimer.current) {
+          clearTimeout(loginTimer.current);
+        }
+        loginTimer.current = setTimeout(() => {
+          setToast((current) => ({ ...current, show: false }));
+        }, 2400);
+        router.replace("/login");
+      }
+    }
+
     return () => {
       isMounted = false;
+      if (loginTimer.current) {
+        clearTimeout(loginTimer.current);
+      }
     };
-  }, [router, supabase]);
+  }, [router]);
+
+  const showToast = (
+    message: string,
+    tone: "success" | "error" | "info" = "success",
+  ) => {
+    setToast({ show: true, message, tone });
+    if (loginTimer.current) {
+      clearTimeout(loginTimer.current);
+    }
+    loginTimer.current = setTimeout(() => {
+      setToast((current) => ({ ...current, show: false }));
+    }, 2400);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!email || !password) {
       setError("Vui lòng nhập đầy đủ thông tin.");
+      showToast("Vui lòng nhập đầy đủ thông tin.", "error");
       return;
     }
 
@@ -59,11 +116,15 @@ export default function Login() {
 
     if (signInError) {
       setError(signInError.message);
+      showToast(signInError.message, "error");
       setLoading(false);
       return;
     }
 
-    router.replace("/dashboard");
+    showToast("Đăng nhập thành công.", "success");
+    loginTimer.current = setTimeout(() => {
+      router.replace("/dashboard");
+    }, 650);
     setLoading(false);
   };
 
@@ -78,6 +139,7 @@ export default function Login() {
 
     if (googleError) {
       setError(googleError.message);
+      showToast(googleError.message, "error");
       setLoading(false);
     }
   };
@@ -145,6 +207,12 @@ export default function Login() {
           </svg>
         </div>
       </div>
+
+      <FloatingToast
+        show={toast.show}
+        message={toast.message}
+        tone={toast.tone}
+      />
 
       {/* Top bar */}
       <div

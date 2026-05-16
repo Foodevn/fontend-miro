@@ -12,9 +12,10 @@ import {
   ArrowLeft,
   Settings,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ClayBtn, shadows } from "@/components/clay/ClayElements";
+import { FloatingToast } from "@/components/clay/FloatingToast";
 import { InviteModal } from "./(component)/InviteModal";
 import { C } from "@/components/clay/color";
 import { BoardRow } from "./(component)/BoardRow";
@@ -67,6 +68,7 @@ const boards = [
 /* ─── Main Dashboard ─────────────────────────────────────────────────────── */
 export default function Dashboard() {
   const router = useRouter();
+  const logoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [view, setView] = useState<"grid" | "list">("list");
   const [searchVal, setSearchVal] = useState("");
   const [searchFoc, setSearchFoc] = useState(false);
@@ -75,19 +77,40 @@ export default function Dashboard() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
+  const [toast, setToast] = useState<{
+    show: boolean;
+    message: string;
+    tone: "success" | "error" | "info";
+  }>({
+    show: false,
+    message: "",
+    tone: "success",
+  });
+
+  const showToast = (
+    message: string,
+    tone: "success" | "error" | "info" = "success",
+  ) => {
+    setToast({ show: true, message, tone });
+    if (logoutTimer.current) {
+      clearTimeout(logoutTimer.current);
+    }
+    logoutTimer.current = setTimeout(() => {
+      setToast((current) => ({ ...current, show: false }));
+    }, 2400);
+  };
 
   const handleLogout = async () => {
     setAvatarMenu(false);
     const { error } = await supabase.auth.signOut();
 
     if (error) {
-      console.error("Failed to sign out:", error.message);
+      showToast(error.message, "error");
       return;
     }
 
-    router.replace("/login");
+    router.replace("/login?toast=logout-success");
   };
-
   return (
     <div
       style={{
@@ -938,6 +961,11 @@ export default function Dashboard() {
           onConfirm={() => setSpaceOpen(false)}
         />
       )}
+      <FloatingToast
+        show={toast.show}
+        message={toast.message}
+        tone={toast.tone}
+      />
       <style>{`
         @media (max-width: 640px) {
           .col-owner { display: none !important; }

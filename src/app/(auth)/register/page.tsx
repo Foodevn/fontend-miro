@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ArrowLeft, Check } from "lucide-react";
 import {
@@ -9,6 +9,7 @@ import {
   ClayInput,
   shadows,
 } from "@/components/clay/ClayElements";
+import { FloatingToast } from "@/components/clay/FloatingToast";
 import { C } from "@/components/clay/color";
 import { createClient } from "@/utils/supabase/client";
 
@@ -25,11 +26,22 @@ const perks = [
 
 export default function Register() {
   const router = useRouter();
+  const registerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [googleHov, setGoogleHov] = useState(false);
+
+  const [toast, setToast] = useState<{
+    show: boolean;
+    message: string;
+    tone: "success" | "error" | "info";
+  }>({
+    show: false,
+    message: "",
+    tone: "success",
+  });
 
   useEffect(() => {
     let isMounted = true;
@@ -45,8 +57,24 @@ export default function Register() {
 
     return () => {
       isMounted = false;
+      if (registerTimer.current) {
+        clearTimeout(registerTimer.current);
+      }
     };
   }, [router]);
+
+  const showToast = (
+    message: string,
+    tone: "success" | "error" | "info" = "success",
+  ) => {
+    setToast({ show: true, message, tone });
+    if (registerTimer.current) {
+      clearTimeout(registerTimer.current);
+    }
+    registerTimer.current = setTimeout(() => {
+      setToast((current) => ({ ...current, show: false }));
+    }, 2400);
+  };
 
   const update = (field: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -56,10 +84,12 @@ export default function Register() {
     setError("");
     if (!form.name || !form.email || !form.password) {
       setError("Vui lòng điền đầy đủ các trường bắt buộc.");
+      showToast("Vui lòng điền đầy đủ các trường bắt buộc.", "error");
       return;
     }
     if (form.password.length < 6) {
       setError("Mật khẩu phải có ít nhất 6 ký tự.");
+      showToast("Mật khẩu phải có ít nhất 6 ký tự.", "error");
       return;
     }
     setLoading(true);
@@ -77,16 +107,24 @@ export default function Register() {
 
     if (signUpError) {
       setError(signUpError.message);
+      showToast(signUpError.message, "error");
       setLoading(false);
       return;
     }
 
     if (data.session) {
-      router.replace("/dashboard");
+      showToast("Đăng ký thành công.", "success");
+      registerTimer.current = setTimeout(() => {
+        router.replace("/dashboard");
+      }, 650);
     } else {
-      setError(
-        "Đã tạo tài khoản. Hãy kiểm tra email để xác minh trước khi đăng nhập.",
-      );
+      const confirmMessage =
+        "Đã tạo tài khoản. Hãy kiểm tra email để xác minh trước khi đăng nhập.";
+      setError(confirmMessage);
+      showToast(confirmMessage, "info");
+      registerTimer.current = setTimeout(() => {
+        router.replace("/login");
+      }, 1800);
     }
 
     setLoading(false);
@@ -103,6 +141,7 @@ export default function Register() {
 
     if (googleError) {
       setError(googleError.message);
+      showToast(googleError.message, "error");
       setLoading(false);
     }
   };
@@ -214,6 +253,12 @@ export default function Register() {
           )}
         </svg>
       </div>
+
+      <FloatingToast
+        show={toast.show}
+        message={toast.message}
+        tone={toast.tone}
+      />
 
       {/* Top bar */}
       <div

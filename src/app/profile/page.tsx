@@ -24,6 +24,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { ClayBtn, ClayBg, shadows } from "@/components/clay/ClayElements";
+import { FloatingToast } from "@/components/clay/FloatingToast";
 import { C } from "@/components/clay/color";
 
 /* ─── Constants ──────────────────────────────────────────────────────────── */
@@ -272,51 +273,6 @@ function MCMTextarea({
           transition: "all 0.16s ease",
         }}
       />
-    </div>
-  );
-}
-
-/* ─── Save Toast ─────────────────────────────────────────────────────────── */
-function SaveToast({ show }: { show: boolean }) {
-  return (
-    <div
-      style={{
-        position: "fixed",
-        bottom: 24,
-        left: "50%",
-        transform: `translateX(-50%) translateY(${show ? 0 : 72}px)`,
-        background: C.ink,
-        color: C.white,
-        borderRadius: 4,
-        padding: "11px 22px",
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        fontFamily: font,
-        fontWeight: 700,
-        fontSize: 13,
-        letterSpacing: 0.3,
-        boxShadow: "0 8px 24px rgba(44,36,22,0.24)",
-        transition: `all 0.32s ${smooth}`,
-        zIndex: 999,
-        opacity: show ? 1 : 0,
-        pointerEvents: "none",
-      }}
-    >
-      <div
-        style={{
-          width: 20,
-          height: 20,
-          borderRadius: 2,
-          background: C.olive,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Check style={{ width: 12, height: 12, color: "#fff" }} />
-      </div>
-      Lưu thành công!
     </div>
   );
 }
@@ -1637,7 +1593,7 @@ export default function Profile() {
         </div>
       </div>
 
-      <SaveToast show={toast} />
+      <FloatingToast show={toast} message="Lưu thành công!" />
 
       <style>{`
         @media (min-width: 860px) {
