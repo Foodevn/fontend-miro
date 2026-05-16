@@ -23,8 +23,11 @@ import { BoardGridCard } from "./(component)/BoardGridCard";
 import { NavItem } from "./(component)/NavItem";
 import { CreateBoardModal } from "./(component)/CreateBoardModal";
 import { CreateSpaceModal } from "./(component)/CreateSpaceModal";
+import { createClient } from "@/utils/supabase/client";
 /* ─── Constants ──────────────────────────────────────────────────────────── */
 const font = "var(--font-mcm)";
+
+const supabase = createClient();
 
 const boards = [
   {
@@ -72,6 +75,18 @@ export default function Dashboard() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
+
+  const handleLogout = async () => {
+    setAvatarMenu(false);
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      console.error("Failed to sign out:", error.message);
+      return;
+    }
+
+    router.replace("/login");
+  };
 
   return (
     <div
@@ -575,7 +590,7 @@ export default function Dashboard() {
                       }}
                     >
                       <button
-                        onClick={() => router.push("/login")}
+                        onClick={handleLogout}
                         style={{
                           width: "100%",
                           display: "block",
