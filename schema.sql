@@ -76,6 +76,8 @@ create table public.spaces (
   owner_id    uuid not null references public.users(id) on delete cascade,
   name        text not null,
   description text,
+  color       text,
+  icon        text,
   slug        text unique not null,
   created_at  timestamptz default now(),
   updated_at  timestamptz default now()
@@ -155,6 +157,13 @@ create index on public.boards (space_id);
 create index on public.boards (created_by);
 create index on public.boards (updated_at desc);
 create index on public.board_snapshots (board_id, created_at desc);
+
+-- Backfill / safe-migration: add new columns if table already exists
+-- alter table if exists public.spaces
+--   add column if not exists color text;
+
+-- alter table if exists public.spaces
+--   add column if not exists icon text;
 
 
 -- =============================================
