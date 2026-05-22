@@ -5,46 +5,20 @@ import { shadows } from "@/components/clay/ClayElements";
 const smooth = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
 const font = "var(--font-mcm)";
 
-const boards = [
-  {
-    name: "Chưa đặt tên",
-    emoji: "▪",
-    modifier: "Hoàng Phúc",
-    date: "Hôm nay",
-    owner: "Hoàng Phúc",
-    color: C.mustard,
-  },
-  {
-    name: "AI Playground",
-    emoji: "⬡",
-    modifier: "Hoàng Phúc",
-    date: "Hôm nay",
-    owner: "Hoàng Phúc",
-    color: C.olive,
-  },
-  {
-    name: "Sprint Roadmap Q2",
-    emoji: "◉",
-    modifier: "Alice",
-    date: "Hôm qua",
-    owner: "Alice",
-    color: C.steel,
-  },
-  {
-    name: "UX Research Notes",
-    emoji: "◈",
-    modifier: "Bob",
-    date: "3 ngày trước",
-    owner: "Bob",
-    color: C.coral,
-  },
-];
+export type Board = {
+  name: string;
+  emoji: string;
+  modifier: string;
+  date: string;
+  owner: string;
+  color: string;
+};
 
 export function BoardGridCard({
   board,
   onClick,
 }: {
-  board: (typeof boards)[0];
+  board: Board;
   onClick: () => void;
 }) {
   const [hov, setHov] = useState(false);

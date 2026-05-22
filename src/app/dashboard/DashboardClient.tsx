@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ClayBtn, shadows } from "@/components/clay/ClayElements";
 import { FloatingToast } from "@/components/clay/FloatingToast";
 import { InviteModal } from "./(component)/InviteModal";
@@ -29,56 +29,13 @@ import { NavItem } from "./(component)/NavItem";
 import { CreateBoardModal } from "./(component)/CreateBoardModal";
 import { CreateSpaceModal } from "./(component)/CreateSpaceModal";
 import { createClient } from "@/utils/supabase/client";
+import { Board } from "@/type/Board";
+import { Space } from "@/type/Space";
 
 const font = "var(--font-mcm)";
-const supabase = createClient();
-
 const SPACE_COLORS = [C.terra, C.mustard, C.olive, C.steel, C.coral, C.walnut];
-
 const SPACE_ICONS = ["◆", "◉", "▲", "⬡", "◈", "★", "⬤", "▪"];
-
-export type Space = {
-  id: string;
-  name: string;
-  color?: string;
-  icon?: string;
-  slug?: string;
-};
-
-const boards = [
-  {
-    name: "Chưa đặt tên",
-    emoji: "▪",
-    modifier: "Hoàng Phúc",
-    date: "Hôm nay",
-    owner: "Hoàng Phúc",
-    color: C.mustard,
-  },
-  {
-    name: "AI Playground",
-    emoji: "⬡",
-    modifier: "Hoàng Phúc",
-    date: "Hôm nay",
-    owner: "Hoàng Phúc",
-    color: C.olive,
-  },
-  {
-    name: "Sprint Roadmap Q2",
-    emoji: "◉",
-    modifier: "Alice",
-    date: "Hôm qua",
-    owner: "Alice",
-    color: C.steel,
-  },
-  {
-    name: "UX Research Notes",
-    emoji: "◈",
-    modifier: "Bob",
-    date: "3 ngày trước",
-    owner: "Bob",
-    color: C.coral,
-  },
-];
+const supabase = createClient();
 
 function getErrorMessage(err: unknown) {
   if (err instanceof Error) return err.message;
@@ -99,12 +56,59 @@ function slugify(name: string) {
   return `${base}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+export async function getBoardsByUser(userId?: string) {
+  try {
+    const sup = createClient();
+    let uid = userId;
+    if (!uid) {
+      const userRes = await sup.auth.getUser();
+      uid = (userRes as { data?: { user?: { id: string } } }).data?.user?.id;
+    }
+    if (!uid) return [] as Board[];
+
+    const { data, error } = await sup
+      .from("boards")
+      .select("id,name,content,created_by,updated_at,space_id")
+      .eq("created_by", uid)
+      .order("updated_at", { ascending: false });
+
+    if (error) {
+      console.warn(error.message);
+      return [] as Board[];
+    }
+
+    const mapped = (
+      (data ?? []) as Array<{
+        id: string;
+        name: string | null;
+        content: { emoji?: string } | null;
+        created_by: string | null;
+        updated_at: string | null;
+      }>
+    ).map((r) => ({
+      id: r.id,
+      name: r.name ?? "Untitled",
+      emoji: (r.content && r.content.emoji) || "▪",
+      modifier: "",
+      date: r.updated_at ? new Date(r.updated_at).toLocaleString() : "",
+      owner: r.created_by ?? "",
+      color: C.terra,
+    }));
+
+    return mapped as Board[];
+  } catch (err: unknown) {
+    console.warn(err);
+    return [] as Board[];
+  }
+}
+
 export default function DashboardClient({
   initialSpaces,
 }: {
   initialSpaces: Space[];
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const logoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [view, setView] = useState<"grid" | "list">("list");
   const [searchVal, setSearchVal] = useState("");
@@ -120,6 +124,7 @@ export default function DashboardClient({
   const [renameValue, setRenameValue] = useState("");
   const [renameColor, setRenameColor] = useState(C.terra);
   const [renameIcon, setRenameIcon] = useState(SPACE_ICONS[0]);
+  const [spaces, setSpaces] = useState<Space[]>(initialSpaces);
   const [toast, setToast] = useState<{
     show: boolean;
     message: string;
@@ -129,7 +134,6 @@ export default function DashboardClient({
     message: "",
     tone: "success",
   });
-  const [spaces, setSpaces] = useState<Space[]>(initialSpaces);
 
   const showToast = (
     message: string,
@@ -143,6 +147,74 @@ export default function DashboardClient({
       setToast((current) => ({ ...current, show: false }));
     }, 2400);
   };
+
+  const [boards, setBoards] = useState<Board[]>([]);
+  const currentSpaceId = searchParams.get("space");
+
+  async function ensureOwnerMembership() {
+    const syncResponse = await fetch("/api/space-members/ensure-owner", {
+      method: "POST",
+    });
+
+    if (!syncResponse.ok) {
+      const syncError = (await syncResponse.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      console.warn(
+        "Không sync được membership của owner",
+        syncError?.error ?? syncResponse.statusText,
+      );
+    }
+  }
+
+  useEffect(() => {
+    async function loadBoards() {
+      if (!currentSpaceId) {
+        const userBoards = await getBoardsByUser();
+        setBoards(userBoards);
+        return;
+      }
+
+      try {
+        await ensureOwnerMembership();
+
+        const { data, error } = await supabase
+          .from("boards")
+          .select("id,name,content,created_by,updated_at,space_id")
+          .eq("space_id", currentSpaceId)
+          .order("updated_at", { ascending: false });
+
+        if (error) {
+          showToast(error.message, "error");
+          return;
+        }
+
+        const mapped = (
+          (data ?? []) as Array<{
+            id: string;
+            name: string | null;
+            content: { emoji?: string } | null;
+            created_by: string | null;
+            updated_at: string | null;
+          }>
+        ).map((r) => ({
+          id: r.id,
+          name: r.name ?? "Untitled",
+          emoji: (r.content && r.content.emoji) || "▪",
+          modifier: "",
+          date: r.updated_at ? new Date(r.updated_at).toLocaleString() : "",
+          owner: r.created_by ?? "",
+          color: C.terra,
+        }));
+        console.log("hihi", mapped);
+        setBoards(mapped);
+      } catch (err: unknown) {
+        showToast(getErrorMessage(err) || "Lỗi khi tải boards", "error");
+      }
+    }
+
+    void loadBoards();
+  }, [currentSpaceId]);
 
   async function fetchSpaces() {
     try {
@@ -187,7 +259,9 @@ export default function DashboardClient({
         showToast(error.message, "error");
         return;
       }
+
       showToast("Tạo không gian thành công", "success");
+      await ensureOwnerMembership();
       await fetchSpaces();
     } catch (err: unknown) {
       showToast(getErrorMessage(err) || "Lỗi khi tạo space", "error");
@@ -430,7 +504,10 @@ export default function DashboardClient({
             icon={<Home style={{ width: 14, height: 14 }} />}
             label="Trang chủ"
             active={activeNav === "home"}
-            onClick={() => setActiveNav("home")}
+            onClick={() => {
+              setActiveNav("home");
+              router.push(`/dashboard`);
+            }}
           />
           <NavItem
             icon={<Clock style={{ width: 14, height: 14 }} />}
