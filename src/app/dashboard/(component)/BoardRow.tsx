@@ -1,56 +1,31 @@
 import { Star, MoreVertical } from "lucide-react";
 import { useState } from "react";
-
 import { shadows } from "@/components/clay/ClayElements";
 import { C } from "@/components/clay/color";
+import { Board } from "@/type/Board";
+import { BoardMenu } from "./BoardMenu";
+import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
+import { RenameBoardModal } from "./RenameBoardModal";
 
 const font = "var(--font-mcm)";
 const smooth = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
 
-const boards = [
-  {
-    name: "Chưa đặt tên",
-    emoji: "▪",
-    modifier: "Hoàng Phúc",
-    date: "Hôm nay",
-    owner: "Hoàng Phúc",
-    color: C.mustard,
-  },
-  {
-    name: "AI Playground",
-    emoji: "⬡",
-    modifier: "Hoàng Phúc",
-    date: "Hôm nay",
-    owner: "Hoàng Phúc",
-    color: C.olive,
-  },
-  {
-    name: "Sprint Roadmap Q2",
-    emoji: "◉",
-    modifier: "Alice",
-    date: "Hôm qua",
-    owner: "Alice",
-    color: C.steel,
-  },
-  {
-    name: "UX Research Notes",
-    emoji: "◈",
-    modifier: "Bob",
-    date: "3 ngày trước",
-    owner: "Bob",
-    color: C.coral,
-  },
-];
-
 export function BoardRow({
   board,
   onClick,
+  onDelete,
 }: {
-  board: (typeof boards)[0];
+  board: Board;
   onClick: () => void;
+  onDelete: (id: string) => void;
 }) {
   const [hov, setHov] = useState(false);
   const [starred, setStarred] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+
+  const [boardName, setBoardName] = useState(board.name);
   return (
     <div
       onClick={onClick}
@@ -65,8 +40,7 @@ export function BoardRow({
         padding: "13px 18px",
         border: `1px solid rgba(44,36,22,${hov ? "0.12" : "0.07"})`,
         boxShadow: hov ? shadows.cardHover : shadows.card,
-        transform: hov ? "translateY(-1px)" : "none",
-        transition: `all 0.18s ${smooth}`,
+        transition: `background 0.18s ${smooth}, box-shadow 0.18s ${smooth}, border-color 0.18s ${smooth}`,
         cursor: "pointer",
       }}
     >
@@ -181,21 +155,120 @@ export function BoardRow({
             }}
           />
         </button>
-        <button
-          style={{
-            width: 30,
-            height: 30,
-            borderRadius: 3,
-            border: "none",
-            cursor: "pointer",
-            background: "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <MoreVertical style={{ width: 14, height: 14, color: C.muted }} />
-        </button>
+        <div style={{ position: "relative" }}>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setMenuOpen((v) => !v);
+            }}
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 3,
+              border: "none",
+              cursor: "pointer",
+              background: "transparent",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <MoreVertical style={{ width: 14, height: 14, color: C.muted }} />
+          </button>
+
+          {false && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: "absolute",
+                right: 0,
+                top: 36,
+                background: C.white,
+                border: `1px solid rgba(44,36,22,0.08)`,
+                boxShadow: "0 8px 24px rgba(44,36,22,0.12)",
+                borderRadius: 6,
+                overflow: "hidden",
+                zIndex: 40,
+                minWidth: 160,
+              }}
+            >
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  // edit action placeholder
+                }}
+                style={{
+                  display: "block",
+                  width: "100%",
+                  padding: "8px 12px",
+                  background: "transparent",
+                  border: "none",
+                  textAlign: "left",
+                  cursor: "pointer",
+                }}
+              >
+                Sửa
+              </button>
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  if (!board.id) return;
+                  const ok = window.confirm("Bạn có chắc muốn xóa board này?");
+                  if (ok) onDelete(board.id!);
+                }}
+                style={{
+                  display: "block",
+                  width: "100%",
+                  padding: "8px 12px",
+                  background: "transparent",
+                  border: "none",
+                  textAlign: "left",
+                  cursor: "pointer",
+                  color: C.coral,
+                }}
+              >
+                Xóa
+              </button>
+            </div>
+          )}
+
+          {menuOpen && (
+            <div
+              style={{ position: "absolute", top: 36, right: 7, zIndex: 50 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <BoardMenu
+                onEdit={() => {
+                  setMenuOpen(false);
+                  setRenaming(true);
+                }}
+                onDelete={() => {
+                  setMenuOpen(false);
+                  setConfirmDel(true);
+                }}
+                onClose={() => setMenuOpen(false)}
+              />
+            </div>
+          )}
+
+          {confirmDel && (
+            <ConfirmDeleteModal
+              boardName={board.name}
+              onConfirm={() => onDelete(board.id!)}
+              onCancel={() => setConfirmDel(false)}
+            />
+          )}
+          {renaming && (
+            <RenameBoardModal
+              currentName={boardName}
+              onConfirm={(name) => {
+                setBoardName(name);
+                setRenaming(false);
+              }}
+              onCancel={() => setRenaming(false)}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
