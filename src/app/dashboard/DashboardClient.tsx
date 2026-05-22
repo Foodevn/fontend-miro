@@ -102,6 +102,76 @@ export async function getBoardsByUser(userId?: string) {
   }
 }
 
+async function getEditableSpaces() {
+  try {
+    const userRes = await supabase.auth.getUser();
+    const uid = (userRes as { data?: { user?: { id: string } } }).data?.user
+      ?.id;
+    if (!uid) return [] as Space[];
+
+    const { data: memberships, error: memErr } = await supabase
+      .from("space_members")
+      .select("space_id,role")
+      .eq("user_id", uid)
+      .in("role", ["admin", "editor"]);
+
+    if (memErr) console.warn("Error fetching memberships", memErr.message);
+
+    const memberSpaceIds = (memberships ?? []) as Array<{
+      space_id: string;
+      role: string;
+    }>;
+    const idsToFetch = Array.from(
+      new Set([...memberSpaceIds.map((m) => m.space_id)]),
+    );
+    const { data: spacesData, error: spacesErr } = await supabase
+      .from("spaces")
+      .select("id,name,color,icon,slug")
+      .in("id", idsToFetch);
+
+    if (spacesErr) {
+      console.warn("Error fetching spaces details", spacesErr.message);
+    }
+
+    return (spacesData as Space[]) || [];
+  } catch (err) {
+    console.warn(err);
+    return [] as Space[];
+  }
+}
+
+async function createBoard(params: {
+  name: string;
+  templateId: string;
+  spaceId: string;
+}) {
+  const { name, templateId, spaceId } = params;
+  const userRes = await supabase.auth.getUser();
+  const userId = (userRes as { data?: { user?: { id: string } } }).data?.user
+    ?.id;
+  if (!userId) throw new Error("Not authenticated");
+
+  // minimal content based on template
+  const content: Record<string, unknown> = {};
+  if (templateId && templateId !== "blank") content.emoji = "▪";
+
+  const { data, error } = await supabase
+    .from("boards")
+    .insert([
+      {
+        space_id: spaceId,
+        created_by: userId,
+        name,
+        content,
+      },
+    ])
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as Board;
+}
+
 export default function DashboardClient({
   initialSpaces,
 }: {
@@ -125,6 +195,7 @@ export default function DashboardClient({
   const [renameColor, setRenameColor] = useState(C.terra);
   const [renameIcon, setRenameIcon] = useState(SPACE_ICONS[0]);
   const [spaces, setSpaces] = useState<Space[]>(initialSpaces);
+  const [editableSpaces, setEditableSpaces] = useState<Space[]>([]);
   const [toast, setToast] = useState<{
     show: boolean;
     message: string;
@@ -150,6 +221,13 @@ export default function DashboardClient({
 
   const [boards, setBoards] = useState<Board[]>([]);
   const currentSpaceId = searchParams.get("space");
+
+  useEffect(() => {
+    void (async () => {
+      const list = await getEditableSpaces();
+      setEditableSpaces(list || []);
+    })();
+  }, []);
 
   async function ensureOwnerMembership() {
     const syncResponse = await fetch("/api/space-members/ensure-owner", {
@@ -1118,9 +1196,19 @@ export default function DashboardClient({
       {createOpen && (
         <CreateBoardModal
           onClose={() => setCreateOpen(false)}
-          onConfirm={() => {
-            setCreateOpen(false);
-            router.push("/board/1");
+          availableSpaces={editableSpaces}
+          onConfirm={async (name, templateId, spaceId) => {
+            try {
+              const board = (await createBoard({
+                name,
+                templateId,
+                spaceId,
+              })) as Board;
+              setCreateOpen(false);
+              router.push(`/board/${board.id}`);
+            } catch (err: unknown) {
+              showToast(getErrorMessage(err) || "Lỗi khi tạo board", "error");
+            }
           }}
         />
       )}

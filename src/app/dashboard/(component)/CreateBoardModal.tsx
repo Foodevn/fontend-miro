@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { X, Plus, Sparkles } from "lucide-react";
 import { ClayBtn, shadows } from "@/components/clay/ClayElements";
 import { C } from "@/components/clay/color";
+import { Space } from "@/type/Space";
 
 const font = "var(--font-mcm)";
 const ease = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
@@ -55,12 +56,20 @@ const TEMPLATES = [
 
 interface Props {
   onClose: () => void;
-  onConfirm: (name: string, templateId: string) => void;
+  onConfirm: (name: string, templateId: string, spaceId: string) => void;
+  availableSpaces?: Space[];
 }
 
-export function CreateBoardModal({ onClose, onConfirm }: Props) {
+export function CreateBoardModal({
+  onClose,
+  onConfirm,
+  availableSpaces = [],
+}: Props) {
   const [name, setName] = useState("");
   const [selected, setSelected] = useState("blank");
+  const [selectedSpace, setSelectedSpace] = useState(
+    availableSpaces.length > 0 ? availableSpaces[0].id : "",
+  );
   const [visible, setVisible] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -68,11 +77,20 @@ export function CreateBoardModal({ onClose, onConfirm }: Props) {
     requestAnimationFrame(() => setVisible(true));
     setTimeout(() => inputRef.current?.focus(), 180);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleClose();
+      if (e.key === "Escape") {
+        setVisible(false);
+        setTimeout(onClose, 200);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (availableSpaces.length > 0 && !selectedSpace) {
+      requestAnimationFrame(() => setSelectedSpace(availableSpaces[0].id));
+    }
+  }, [availableSpaces, selectedSpace]);
 
   function handleClose() {
     setVisible(false);
@@ -81,7 +99,7 @@ export function CreateBoardModal({ onClose, onConfirm }: Props) {
 
   function handleConfirm() {
     const boardName = name.trim() || "Board không tên";
-    onConfirm(boardName, selected);
+    onConfirm(boardName, selected, selectedSpace);
   }
 
   return (
@@ -302,6 +320,46 @@ export function CreateBoardModal({ onClose, onConfirm }: Props) {
             gap: 10,
           }}
         >
+          <div style={{ marginRight: "auto", minWidth: 220 }}>
+            <label
+              style={{
+                display: "block",
+                marginBottom: 6,
+                fontFamily: font,
+                fontWeight: 700,
+                fontSize: 10,
+                color: C.inkMid,
+                letterSpacing: 1.4,
+                textTransform: "uppercase",
+              }}
+            >
+              Chọn không gian
+            </label>
+            <select
+              value={selectedSpace}
+              onChange={(e) => setSelectedSpace(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "8px 10px",
+                borderRadius: 6,
+                border: `1px solid rgba(44,36,22,0.10)`,
+                background: C.white,
+                fontFamily: font,
+                fontWeight: 500,
+                fontSize: 13,
+                color: C.inkMid,
+              }}
+            >
+              {availableSpaces.length === 0 && (
+                <option value="">(Không có không gian hợp lệ)</option>
+              )}
+              {availableSpaces.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <ClayBtn variant="ghost" size="sm" onClick={handleClose}>
             Hủy
           </ClayBtn>
