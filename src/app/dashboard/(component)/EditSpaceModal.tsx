@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { C } from "@/components/clay/color";
 import { Edit, X } from "lucide-react";
 import { ClayBtn, shadows } from "@/components/clay/ClayElements";
+import MemberList from "./MemberList";
 
 const font = "var(--font-mcm)";
 const SPACE_COLORS = [C.terra, C.mustard, C.olive, C.steel, C.coral, C.walnut];
@@ -266,6 +267,8 @@ export function EditSpaceModal({
             </div>
           </div>
         </div>
+        {/* Members list */}
+        <MemberList />
         <div
           style={{
             padding: "0 24px 22px",

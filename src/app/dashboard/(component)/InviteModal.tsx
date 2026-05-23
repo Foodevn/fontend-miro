@@ -13,58 +13,16 @@ import {
   Crown,
   Shield,
   Eye,
+  Layers,
+  Search,
 } from "lucide-react";
-import { ClayBtn, shadows } from "@/components/clay/ClayElements";
+import { ClayBtn } from "@/components/clay/ClayElements";
 import { C } from "@/components/clay/color";
+import { Space } from "@/type/Space";
+import MemberList from "./MemberList";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 type Role = "admin" | "editor" | "viewer";
-
-interface Member {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-  color: string;
-  initial: string;
-  isOwner?: boolean;
-}
-
-const existingMembers: Member[] = [
-  {
-    id: "1",
-    name: "Hoàng Phúc",
-    email: "hoangphuc@startup.io",
-    role: "admin",
-    color: C.terra,
-    initial: "H",
-    isOwner: true,
-  },
-  {
-    id: "2",
-    name: "Alice Nguyễn",
-    email: "alice@startup.io",
-    role: "editor",
-    color: C.coral,
-    initial: "A",
-  },
-  {
-    id: "3",
-    name: "Bob Trần",
-    email: "bob@startup.io",
-    role: "viewer",
-    color: C.steel,
-    initial: "B",
-  },
-  {
-    id: "4",
-    name: "Bob Trần",
-    email: "bob@startup.io",
-    role: "viewer",
-    color: C.steel,
-    initial: "B",
-  },
-];
 
 const roleOptions = [
   {
@@ -210,137 +168,32 @@ function RoleDropdown({
   );
 }
 
-/* ─── MemberRow ──────────────────────────────────────────────────────────── */
-function MemberRow({
-  member,
-  onRoleChange,
-}: {
-  member: Member;
-  onRoleChange: (id: string, r: Role) => void;
-}) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 11,
-        padding: "9px 12px",
-        borderRadius: 4,
-        background: C.bgLight,
-        border: `1px solid rgba(44,36,22,0.07)`,
-        transition: `background 0.13s ease`,
-      }}
-      onMouseEnter={(e) =>
-        ((e.currentTarget as HTMLElement).style.background = "#f5e6d3")
-      }
-      onMouseLeave={(e) =>
-        ((e.currentTarget as HTMLElement).style.background = C.bgLight)
-      }
-    >
-      <div
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: "50%",
-          flexShrink: 0,
-          background: member.color,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: font,
-          fontWeight: 700,
-          fontSize: 13,
-          color: "#fff",
-        }}
-      >
-        {member.initial}
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span
-            style={{
-              fontFamily: font,
-              fontWeight: 700,
-              fontSize: 13,
-              color: C.ink,
-            }}
-          >
-            {member.name}
-          </span>
-          {member.isOwner && (
-            <span
-              style={{
-                padding: "1px 7px",
-                borderRadius: 2,
-                fontSize: 10,
-                background: C.mustardLight,
-                color: C.inkMid,
-                fontWeight: 700,
-                border: `1px solid rgba(44,36,22,0.10)`,
-                fontFamily: font,
-                letterSpacing: 0.5,
-                textTransform: "uppercase",
-              }}
-            >
-              Bạn
-            </span>
-          )}
-        </div>
-        <div
-          style={{
-            fontFamily: font,
-            fontWeight: 400,
-            fontSize: 11,
-            color: C.muted,
-          }}
-        >
-          {member.email}
-        </div>
-      </div>
-      {member.isOwner ? (
-        <div
-          style={{
-            padding: "3px 9px",
-            borderRadius: 2,
-            fontSize: 11,
-            background: C.mustardLight,
-            color: C.inkMid,
-            fontWeight: 700,
-            fontFamily: font,
-            letterSpacing: 0.5,
-            textTransform: "uppercase",
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-            border: `1px solid rgba(44,36,22,0.10)`,
-          }}
-        >
-          <Crown style={{ width: 10, height: 10 }} /> Chủ sở hữu
-        </div>
-      ) : (
-        <RoleDropdown
-          small
-          value={member.role}
-          onChange={(r) => onRoleChange(member.id, r)}
-        />
-      )}
-    </div>
-  );
-}
-
 /* ─── InviteModal ────────────────────────────────────────────────────────── */
-export function InviteModal({ onClose }: { onClose: () => void }) {
+export function InviteModal({
+  SPACES,
+  onClose,
+}: {
+  SPACES: Space[];
+  onClose: () => void;
+}) {
   const [emailInput, setEmailInput] = useState("");
   const [emailFocused, setEmailFocused] = useState(false);
   const [pendingEmails, setPending] = useState<string[]>([]);
   const [pendingRole, setPendingRole] = useState<Role>("editor");
-  const [members, setMembers] = useState<Member[]>(existingMembers);
+
   const [copied, setCopied] = useState(false);
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [emailError, setEmailError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const [selectedSpaces, setSelectedSpaces] = useState<string[]>(["mine"]);
+  const [spaceSearch, setSpaceSearch] = useState("");
 
+  function toggleSpace(id: string) {
+    setSelectedSpaces((prev) =>
+      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
+    );
+  }
   const inviteLink =
     typeof window === "undefined"
       ? ""
@@ -364,10 +217,7 @@ export function InviteModal({ onClose }: { onClose: () => void }) {
       setEmailError("Email không hợp lệ");
       return;
     }
-    if (pendingEmails.includes(val) || members.some((m) => m.email === val)) {
-      setEmailError("Email đã được thêm");
-      return;
-    }
+
     setPending((p) => [...p, val]);
     setEmailInput("");
     setEmailError("");
@@ -391,17 +241,6 @@ export function InviteModal({ onClose }: { onClose: () => void }) {
     setTimeout(() => {
       setSending(false);
       setSent(true);
-      setMembers((prev) => [
-        ...prev,
-        ...pendingEmails.map((email, i) => ({
-          id: `new-${i}`,
-          name: email.split("@")[0],
-          email,
-          role: pendingRole,
-          color: C.olive,
-          initial: email[0].toUpperCase(),
-        })),
-      ]);
       setPending([]);
       setTimeout(() => setSent(false), 2500);
     }, 1200);
@@ -747,6 +586,175 @@ export function InviteModal({ onClose }: { onClose: () => void }) {
                 </div>
               </div>
             </div>
+            {/* Divider */}
+            <div
+              style={{
+                margin: "18px 24px",
+                height: 1,
+                background: "rgba(44,36,22,0.08)",
+              }}
+            />
+
+            {/* Space selector */}
+            <div style={{ padding: "0 24px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginBottom: 10,
+                }}
+              >
+                <div
+                  style={{
+                    fontFamily: font,
+                    fontWeight: 700,
+                    fontSize: 10,
+                    color: C.muted,
+                    letterSpacing: 1.4,
+                    textTransform: "uppercase",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Layers style={{ width: 12, height: 12 }} /> Thêm vào không
+                  gian
+                </div>
+                {selectedSpaces.length > 0 && (
+                  <span
+                    style={{
+                      padding: "2px 9px",
+                      borderRadius: 2,
+                      background: C.terraLight,
+                      fontFamily: font,
+                      fontWeight: 700,
+                      fontSize: 10,
+                      color: C.terraDark,
+                      border: `1px solid rgba(217,118,66,0.22)`,
+                      letterSpacing: 0.6,
+                    }}
+                  >
+                    {selectedSpaces.length} đã chọn
+                  </span>
+                )}
+              </div>
+
+              {/* Search */}
+              <div style={{ position: "relative", marginBottom: 8 }}>
+                <Search
+                  style={{
+                    position: "absolute",
+                    left: 10,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    width: 13,
+                    height: 13,
+                    color: C.muted,
+                    pointerEvents: "none",
+                  }}
+                />
+                <input
+                  value={spaceSearch}
+                  onChange={(e) => setSpaceSearch(e.target.value)}
+                  placeholder="Tìm không gian…"
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px 8px 32px",
+                    background: C.bgLight,
+                    border: `1.5px solid rgba(44,36,22,0.13)`,
+                    borderRadius: 4,
+                    fontFamily: font,
+                    fontWeight: 500,
+                    fontSize: 12,
+                    color: C.ink,
+                    outline: "none",
+                    boxSizing: "border-box",
+                    transition:
+                      "border-color 0.15s ease, box-shadow 0.15s ease",
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.borderColor = C.terra;
+                    e.currentTarget.style.boxShadow = `0 0 0 2.5px rgba(217,118,66,0.18)`;
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.borderColor = "rgba(44,36,22,0.13)";
+                    e.currentTarget.style.boxShadow = "none";
+                  }}
+                />
+                {spaceSearch && (
+                  <button
+                    onClick={() => setSpaceSearch("")}
+                    style={{
+                      position: "absolute",
+                      right: 8,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      border: "none",
+                      background: "transparent",
+                      cursor: "pointer",
+                      color: C.muted,
+                      display: "flex",
+                      padding: 2,
+                    }}
+                  >
+                    <X style={{ width: 11, height: 11 }} />
+                  </button>
+                )}
+              </div>
+
+              {/* List */}
+              {(() => {
+                const filtered = SPACES.filter((sp) =>
+                  sp.name.toLowerCase().includes(spaceSearch.toLowerCase()),
+                );
+                return filtered.length > 0 ? (
+                  <div
+                    style={{ display: "flex", flexDirection: "column", gap: 4 }}
+                  >
+                    {filtered.map((sp) => (
+                      <SpaceOption
+                        key={sp.id}
+                        space={sp}
+                        active={selectedSpaces.includes(sp.id)}
+                        onToggle={() => toggleSpace(sp.id)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      padding: "14px 12px",
+                      borderRadius: 4,
+                      background: C.bgLight,
+                      border: `1px dashed rgba(44,36,22,0.14)`,
+                      textAlign: "center",
+                      fontFamily: font,
+                      fontWeight: 500,
+                      fontSize: 12,
+                      color: C.muted,
+                    }}
+                  >
+                    Không tìm thấy không gian nào
+                  </div>
+                );
+              })()}
+
+              {selectedSpaces.length === 0 && (
+                <p
+                  style={{
+                    fontFamily: font,
+                    fontWeight: 400,
+                    fontSize: 11,
+                    color: C.coral,
+                    marginTop: 7,
+                    letterSpacing: 0.2,
+                  }}
+                >
+                  ⚠ Chọn ít nhất một không gian để thêm thành viên
+                </p>
+              )}
+            </div>
 
             {/* Divider */}
             <div
@@ -863,64 +871,6 @@ export function InviteModal({ onClose }: { onClose: () => void }) {
                 background: "rgba(44,36,22,0.08)",
               }}
             />
-
-            {/* Members list */}
-            <div style={{ padding: "0 24px 24px" }}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  marginBottom: 10,
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: font,
-                    fontWeight: 700,
-                    fontSize: 10,
-                    color: C.muted,
-                    letterSpacing: 1.4,
-                    textTransform: "uppercase",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <Users style={{ width: 12, height: 12 }} /> Thành viên hiện
-                  tại
-                </div>
-                <div
-                  style={{
-                    padding: "2px 9px",
-                    borderRadius: 2,
-                    background: C.mustardLight,
-                    fontFamily: font,
-                    fontWeight: 700,
-                    fontSize: 10,
-                    color: C.inkMid,
-                    border: `1px solid rgba(44,36,22,0.10)`,
-                    letterSpacing: 0.6,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  {members.length} người
-                </div>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {members.map((m) => (
-                  <MemberRow
-                    key={m.id}
-                    member={m}
-                    onRoleChange={(id, role) =>
-                      setMembers((prev) =>
-                        prev.map((m) => (m.id === id ? { ...m, role } : m)),
-                      )
-                    }
-                  />
-                ))}
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -933,5 +883,123 @@ export function InviteModal({ onClose }: { onClose: () => void }) {
         @keyframes mcmSpin    { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       `}</style>
     </>
+  );
+}
+/* ─── SpaceOption ────────────────────────────────────────────────────────── */
+function SpaceOption({
+  space,
+  active,
+  onToggle,
+}: {
+  space: Space;
+  active: boolean;
+  onToggle: () => void;
+}) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onToggle}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 11,
+        padding: "9px 12px",
+        borderRadius: 4,
+        border: "none",
+        cursor: "pointer",
+        textAlign: "left",
+        width: "100%",
+        background: active
+          ? `color-mix(in srgb, ${space.color} 10%, ${C.bgLight} 90%)`
+          : hov
+            ? C.bgLight
+            : "transparent",
+        outline: active
+          ? `1.5px solid color-mix(in srgb, ${space.color} 40%, transparent 60%)`
+          : "1.5px solid transparent",
+        transition: `all 0.14s ${smooth}`,
+      }}
+    >
+      {/* Checkbox */}
+      <div
+        style={{
+          width: 17,
+          height: 17,
+          borderRadius: 3,
+          flexShrink: 0,
+          border: `2px solid ${active ? space.color : "rgba(44,36,22,0.22)"}`,
+          background: active ? space.color : "transparent",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          transition: `all 0.14s ${smooth}`,
+        }}
+      >
+        {active && (
+          <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
+            <path
+              d="M1 3.5L3.2 5.8L8 1"
+              stroke="#fff"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
+      </div>
+
+      {/* Icon badge */}
+      <div
+        style={{
+          width: 28,
+          height: 28,
+          borderRadius: 4,
+          flexShrink: 0,
+          background: active ? space.color : "rgba(44,36,22,0.08)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 12,
+          color: active ? "#fff" : C.inkMid,
+          transition: `all 0.14s ${smooth}`,
+        }}
+      >
+        {space.icon}
+      </div>
+
+      {/* Name */}
+
+      <span
+        style={{
+          fontFamily: font,
+          fontWeight: active ? 700 : 500,
+          fontSize: 13,
+          color: active ? C.ink : C.inkMid,
+          flex: 1,
+          transition: `all 0.14s ${smooth}`,
+        }}
+      >
+        {space.name}
+      </span>
+
+      {active && (
+        <span
+          style={{
+            padding: "2px 8px",
+            borderRadius: 2,
+            fontSize: 10,
+            background: space.color,
+            color: "#fff",
+            fontFamily: font,
+            fontWeight: 700,
+            letterSpacing: 0.4,
+          }}
+        >
+          ✓
+        </span>
+      )}
+    </button>
   );
 }

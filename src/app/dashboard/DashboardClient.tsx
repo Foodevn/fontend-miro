@@ -186,7 +186,6 @@ export default function DashboardClient({
   const [searchVal, setSearchVal] = useState("");
   const [searchFoc, setSearchFoc] = useState(false);
   const [activeNav, setActiveNav] = useState("home");
-
   const [inviteOpen, setInviteOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
@@ -1143,7 +1142,12 @@ export default function DashboardClient({
         </main>
       </div>
 
-      {inviteOpen && <InviteModal onClose={() => setInviteOpen(false)} />}
+      {inviteOpen && (
+        <InviteModal
+          SPACES={(spaces ?? []) as Space[]}
+          onClose={() => setInviteOpen(false)}
+        />
+      )}
       {createOpen && (
         <CreateBoardModal
           onClose={() => setCreateOpen(false)}
