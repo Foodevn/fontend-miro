@@ -1,9 +1,11 @@
 import { ChevronDown, Crown, Eye, Shield, Users } from "lucide-react";
 import { C } from "@/components/clay/color";
+import { createClient } from "@/utils/supabase/client";
 import { useEffect, useRef, useState } from "react";
 
 const font = "var(--font-mcm)";
 const smooth = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
+const supabase = createClient();
 
 type Role = "admin" | "editor" | "viewer";
 
@@ -17,65 +19,20 @@ interface Member {
   isOwner?: boolean;
 }
 
-const existingMembers: Member[] = [
-  {
-    id: "1",
-    name: "Hoàng Phúc",
-    email: "hoangphuc@startup.io",
-    role: "admin",
-    color: C.terra,
-    initial: "H",
-    isOwner: true,
-  },
-  {
-    id: "2",
-    name: "Alice Nguyễn",
-    email: "alice@startup.io",
-    role: "editor",
-    color: C.coral,
-    initial: "A",
-  },
-  {
-    id: "3",
-    name: "Bob Trần",
-    email: "bob@startup.io",
-    role: "viewer",
-    color: C.steel,
-    initial: "B",
-  },
-  {
-    id: "4",
-    name: "Bob Trần",
-    email: "bob@startup.io",
-    role: "viewer",
-    color: C.steel,
-    initial: "B",
-  },
-  {
-    id: "2",
-    name: "Alice Nguyễn",
-    email: "alice@startup.io",
-    role: "editor",
-    color: C.coral,
-    initial: "A",
-  },
-  {
-    id: "3",
-    name: "Bob Trần",
-    email: "bob@startup.io",
-    role: "viewer",
-    color: C.steel,
-    initial: "B",
-  },
-  {
-    id: "4",
-    name: "Bob Trần",
-    email: "bob@startup.io",
-    role: "viewer",
-    color: C.steel,
-    initial: "B",
-  },
-];
+const avatarPalette = [C.terra, C.coral, C.steel, C.mustard, C.olive, C.walnut];
+
+const pickAvatarColor = (seed: string) => {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % avatarPalette.length;
+  }
+  return avatarPalette[Math.abs(hash) % avatarPalette.length];
+};
+
+const getInitial = (name: string, email: string) => {
+  const base = (name || email || "?").trim();
+  return base ? base[0].toUpperCase() : "?";
+};
 
 const roleOptions = [
   {
@@ -103,9 +60,77 @@ const roleOptions = [
     textColor: C.steel,
   },
 ];
-const MemberList = () => {
-  const [members, setMembers] = useState<Member[]>(existingMembers);
-  const shouldScroll = members.length > 3;
+type MemberListProps = {
+  spaceId?: string | null;
+};
+
+const MemberList = ({ spaceId }: MemberListProps) => {
+  const [members, setMembers] = useState<Member[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadMembers() {
+      if (!spaceId) {
+        setMembers([]);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+
+      const { data: spaceData, error: spaceError } = await supabase
+        .from("spaces")
+        .select("owner_id")
+        .eq("id", spaceId)
+        .maybeSingle();
+
+      const { data: memberRows, error: membersError } = await supabase
+        .from("space_members")
+        .select("id, role, user_id, users ( id, email, full_name )")
+        .eq("space_id", spaceId)
+        .order("joined_at", { ascending: true });
+
+      if (!active) return;
+
+      if (spaceError || membersError) {
+        setMembers([]);
+        setLoading(false);
+        return;
+      }
+
+      const ownerId = spaceData?.owner_id ?? null;
+      const mapped = (memberRows ?? []).map((row) => {
+        const user = Array.isArray(row.users) ? row.users[0] : row.users;
+        const email = user?.email ?? "";
+        const name =
+          user?.full_name || (email ? email.split("@")[0] : "Member");
+        const seed = email || name;
+
+        return {
+          id: row.id,
+          name,
+          email,
+          role: row.role as Role,
+          color: pickAvatarColor(seed),
+          initial: getInitial(name, email),
+          isOwner: ownerId ? row.user_id === ownerId : false,
+        } as Member;
+      });
+
+      setMembers(mapped);
+      setLoading(false);
+    }
+
+    void loadMembers();
+
+    return () => {
+      active = false;
+    };
+  }, [spaceId]);
+
+  const shouldScroll = members.length > 1;
   const listMaxHeight = 3 * 50 + 2 * 6;
   return (
     <div style={{ padding: "0 24px 24px" }}>
@@ -159,6 +184,32 @@ const MemberList = () => {
           paddingRight: shouldScroll ? 4 : 0,
         }}
       >
+        {loading && (
+          <div
+            style={{
+              padding: "6px 8px",
+              fontFamily: font,
+              fontWeight: 600,
+              fontSize: 12,
+              color: C.muted,
+            }}
+          >
+            Dang tai thanh vien...
+          </div>
+        )}
+        {!loading && members.length === 0 && (
+          <div
+            style={{
+              padding: "6px 8px",
+              fontFamily: font,
+              fontWeight: 600,
+              fontSize: 12,
+              color: C.muted,
+            }}
+          >
+            Chua co thanh vien nao
+          </div>
+        )}
         {members.map((m) => (
           <MemberRow
             key={m.id}

@@ -1178,6 +1178,7 @@ export default function DashboardClient({
       )}
       {renameOpen && selectedSpace && (
         <EditSpaceModal
+          spaceId={selectedSpace.id}
           spaceName={selectedSpace.name}
           value={renameValue}
           color={renameColor}

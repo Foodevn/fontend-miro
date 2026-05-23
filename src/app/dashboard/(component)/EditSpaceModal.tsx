@@ -9,6 +9,7 @@ const SPACE_COLORS = [C.terra, C.mustard, C.olive, C.steel, C.coral, C.walnut];
 const SPACE_ICONS = ["◆", "◉", "▲", "⬡", "◈", "★", "⬤", "▪"];
 
 export function EditSpaceModal({
+  spaceId,
   spaceName,
   value,
   color,
@@ -19,6 +20,7 @@ export function EditSpaceModal({
   onClose,
   onConfirm,
 }: {
+  spaceId: string;
   spaceName: string;
   value: string;
   color: string;
@@ -268,7 +270,7 @@ export function EditSpaceModal({
           </div>
         </div>
         {/* Members list */}
-        <MemberList />
+        <MemberList spaceId={spaceId} />
         <div
           style={{
             padding: "0 24px 22px",

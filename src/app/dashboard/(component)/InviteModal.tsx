@@ -19,7 +19,6 @@ import {
 import { ClayBtn } from "@/components/clay/ClayElements";
 import { C } from "@/components/clay/color";
 import { Space } from "@/type/Space";
-import MemberList from "./MemberList";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 type Role = "admin" | "editor" | "viewer";
@@ -185,20 +184,38 @@ export function InviteModal({
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [emailError, setEmailError] = useState("");
+  const [shareLink, setShareLink] = useState("");
+  const [linkError, setLinkError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const [selectedSpaces, setSelectedSpaces] = useState<string[]>(["mine"]);
+  const [selectedSpaces, setSelectedSpaces] = useState<string[]>(() =>
+    SPACES.length > 0 ? [SPACES[0].id] : [],
+  );
   const [spaceSearch, setSpaceSearch] = useState("");
+  const availableSpaceIds = new Set(SPACES.map((sp) => sp.id));
+  const validSelectedSpaces = selectedSpaces.filter((id) =>
+    availableSpaceIds.has(id),
+  );
+  const resolvedSelectedSpaces =
+    validSelectedSpaces.length > 0
+      ? validSelectedSpaces
+      : SPACES.length > 0
+        ? [SPACES[0].id]
+        : [];
 
   function toggleSpace(id: string) {
-    setSelectedSpaces((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
-    );
+    setSelectedSpaces((prev) => {
+      const filtered = prev.filter((value) => availableSpaceIds.has(value));
+      const current =
+        filtered.length > 0
+          ? filtered
+          : SPACES.length > 0
+            ? [SPACES[0].id]
+            : [];
+      return current.includes(id)
+        ? current.filter((s) => s !== id)
+        : [...current, id];
+    });
   }
-  const inviteLink =
-    typeof window === "undefined"
-      ? ""
-      : `${window.location.origin}/board/ai-playground/invite`;
-
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
@@ -232,24 +249,95 @@ export function InviteModal({
       setPending((p) => p.slice(0, -1));
   }
 
-  function handleSend() {
+  async function handleSend() {
     if (pendingEmails.length === 0) {
       setEmailError("Thêm ít nhất một email");
       return;
     }
+    if (resolvedSelectedSpaces.length === 0) {
+      setEmailError("Chọn ít nhất một không gian");
+      return;
+    }
+
     setSending(true);
-    setTimeout(() => {
-      setSending(false);
+    setEmailError("");
+
+    try {
+      const res = await fetch("/api/space-invitations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          emails: pendingEmails,
+          spaceIds: resolvedSelectedSpaces,
+          role: pendingRole,
+        }),
+      });
+      const payload = (await res.json().catch(() => null)) as {
+        error?: string;
+        invites?: Array<{ token: string }>;
+      } | null;
+
+      if (!res.ok) {
+        setEmailError(payload?.error || "Không gửi được lời mời");
+        setSending(false);
+        return;
+      }
+
+      if (payload?.invites?.length && typeof window !== "undefined") {
+        const token = payload.invites[0]?.token;
+        if (token) {
+          setShareLink(
+            `${window.location.origin}/space-invitations/accept?token=${token}`,
+          );
+        }
+      }
+
       setSent(true);
       setPending([]);
+      setEmailInput("");
       setTimeout(() => setSent(false), 2500);
-    }, 1200);
+    } catch {
+      setEmailError("Không gửi được lời mời");
+    } finally {
+      setSending(false);
+    }
   }
 
-  function copyLink() {
-    navigator.clipboard.writeText(inviteLink).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  async function copyLink() {
+    if (resolvedSelectedSpaces.length === 0) {
+      setLinkError("Chọn ít nhất một không gian để tạo link");
+      return;
+    }
+
+    setLinkError("");
+
+    try {
+      const res = await fetch("/api/space-invitations/link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          spaceId: resolvedSelectedSpaces[0],
+          role: pendingRole,
+        }),
+      });
+      const payload = (await res.json().catch(() => null)) as {
+        error?: string;
+        token?: string;
+      } | null;
+
+      if (!res.ok || !payload?.token) {
+        setLinkError(payload?.error || "Không tạo được link");
+        return;
+      }
+
+      const link = `${window.location.origin}/space-invitations/accept?token=${payload.token}`;
+      setShareLink(link);
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setLinkError("Không tạo được link");
+    }
   }
 
   return (
@@ -621,7 +709,7 @@ export function InviteModal({
                   <Layers style={{ width: 12, height: 12 }} /> Thêm vào không
                   gian
                 </div>
-                {selectedSpaces.length > 0 && (
+                {resolvedSelectedSpaces.length > 0 && (
                   <span
                     style={{
                       padding: "2px 9px",
@@ -635,7 +723,7 @@ export function InviteModal({
                       letterSpacing: 0.6,
                     }}
                   >
-                    {selectedSpaces.length} đã chọn
+                    {resolvedSelectedSpaces.length} đã chọn
                   </span>
                 )}
               </div>
@@ -716,7 +804,7 @@ export function InviteModal({
                       <SpaceOption
                         key={sp.id}
                         space={sp}
-                        active={selectedSpaces.includes(sp.id)}
+                        active={resolvedSelectedSpaces.includes(sp.id)}
                         onToggle={() => toggleSpace(sp.id)}
                       />
                     ))}
@@ -740,7 +828,7 @@ export function InviteModal({
                 );
               })()}
 
-              {selectedSpaces.length === 0 && (
+              {resolvedSelectedSpaces.length === 0 && (
                 <p
                   style={{
                     fontFamily: font,
@@ -814,7 +902,7 @@ export function InviteModal({
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {inviteLink}
+                  {shareLink || "Chua co link moi"}
                 </span>
                 <button
                   onClick={copyLink}
@@ -848,6 +936,20 @@ export function InviteModal({
                   )}
                 </button>
               </div>
+              {linkError && (
+                <p
+                  style={{
+                    fontFamily: font,
+                    fontWeight: 600,
+                    fontSize: 11,
+                    color: C.coral,
+                    marginTop: 7,
+                    letterSpacing: 0.2,
+                  }}
+                >
+                  ⚠ {linkError}
+                </p>
+              )}
               <p
                 style={{
                   fontFamily: font,
@@ -858,8 +960,7 @@ export function InviteModal({
                   letterSpacing: 0.2,
                 }}
               >
-                🔒 Link hết hạn sau 7 ngày · Người có link tham gia với vai trò
-                Biên tập
+                🔒 Link hết hạn sau 7 ngày · Vai trò theo lựa chọn hiện tại
               </p>
             </div>
 
