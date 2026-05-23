@@ -14,10 +14,12 @@ export function BoardRow({
   board,
   onClick,
   onDelete,
+  onRename,
 }: {
   board: Board;
   onClick: () => void;
   onDelete: (id: string) => void;
+  onRename?: (id: string, nextName: string) => void | Promise<void>;
 }) {
   const [hov, setHov] = useState(false);
   const [starred, setStarred] = useState(false);
@@ -261,7 +263,14 @@ export function BoardRow({
           {renaming && (
             <RenameBoardModal
               currentName={boardName}
-              onConfirm={(name) => {
+              onConfirm={async (name) => {
+                try {
+                  if (board.id && onRename) {
+                    await onRename(board.id, name);
+                  }
+                } catch (err: unknown) {
+                  console.warn(err);
+                }
                 setBoardName(name);
                 setRenaming(false);
               }}

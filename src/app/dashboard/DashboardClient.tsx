@@ -1189,6 +1189,29 @@ export default function DashboardClient({
                       );
                     }
                   }}
+                  onRename={async (id: string, nextName: string) => {
+                    try {
+                      const { error } = await supabase
+                        .from("boards")
+                        .update({ name: nextName })
+                        .eq("id", id);
+                      if (error) {
+                        showToast(error.message, "error");
+                        return;
+                      }
+                      setBoards((cur) =>
+                        cur.map((br) =>
+                          br.id === id ? { ...br, name: nextName } : br,
+                        ),
+                      );
+                      showToast("Đổi tên board thành công", "success");
+                    } catch (err: unknown) {
+                      showToast(
+                        getErrorMessage(err) || "Lỗi khi đổi tên board",
+                        "error",
+                      );
+                    }
+                  }}
                 />
               ))}
             </div>
@@ -1204,7 +1227,49 @@ export default function DashboardClient({
                 <BoardGridCard
                   key={b.name}
                   board={b}
-                  onClick={() => router.push("/board/1")}
+                  onClick={() => router.push(`/board/${b.id ?? ""}`)}
+                  onDelete={async (id: string) => {
+                    try {
+                      const { error } = await supabase
+                        .from("boards")
+                        .delete()
+                        .eq("id", id);
+                      if (error) {
+                        showToast(error.message, "error");
+                        return;
+                      }
+                      setBoards((cur) => cur.filter((x) => x.id !== id));
+                      showToast("Xóa board thành công", "success");
+                    } catch (err: unknown) {
+                      showToast(
+                        getErrorMessage(err) || "Lỗi khi xóa board",
+                        "error",
+                      );
+                    }
+                  }}
+                  onRename={async (id: string, nextName: string) => {
+                    try {
+                      const { error } = await supabase
+                        .from("boards")
+                        .update({ name: nextName })
+                        .eq("id", id);
+                      if (error) {
+                        showToast(error.message, "error");
+                        return;
+                      }
+                      setBoards((cur) =>
+                        cur.map((br) =>
+                          br.id === id ? { ...br, name: nextName } : br,
+                        ),
+                      );
+                      showToast("Đổi tên board thành công", "success");
+                    } catch (err: unknown) {
+                      showToast(
+                        getErrorMessage(err) || "Lỗi khi đổi tên board",
+                        "error",
+                      );
+                    }
+                  }}
                 />
               ))}
             </div>

@@ -5,25 +5,21 @@ import { MoreVertical, Star } from "lucide-react";
 import { RenameBoardModal } from "./RenameBoardModal";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { BoardMenu } from "./BoardMenu";
+import { Board } from "@/type/Board";
 
 const smooth = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
 const font = "var(--font-mcm)";
 
-export type Board = {
-  name: string;
-  emoji: string;
-  modifier: string;
-  date: string;
-  owner: string;
-  color: string;
-};
-
 export function BoardGridCard({
   board,
   onClick,
+  onDelete,
+  onRename,
 }: {
   board: Board;
   onClick: () => void;
+  onDelete?: (id: string) => void | Promise<void>;
+  onRename?: (id: string, nextName: string) => void | Promise<void>;
 }) {
   const [hov, setHov] = useState(false);
   const [starred, setStarred] = useState(false);
@@ -184,18 +180,33 @@ export function BoardGridCard({
           />
         </div>
       )}
-
       {confirmDel && (
         <ConfirmDeleteModal
           boardName={board.name}
-          onConfirm={() => setConfirmDel(false)}
+          onConfirm={() => {
+            if (board.id && onDelete) {
+              try {
+                void onDelete(board.id);
+              } catch (err) {
+                console.warn(err);
+              }
+            }
+            setConfirmDel(false);
+          }}
           onCancel={() => setConfirmDel(false)}
         />
       )}
       {renaming && (
         <RenameBoardModal
           currentName={boardName}
-          onConfirm={(name) => {
+          onConfirm={async (name) => {
+            try {
+              if (board.id && onRename) {
+                await onRename(board.id, name);
+              }
+            } catch (err: unknown) {
+              console.warn(err);
+            }
             setBoardName(name);
             setRenaming(false);
           }}
