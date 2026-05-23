@@ -32,6 +32,7 @@ import { createClient } from "@/utils/supabase/client";
 import { Board } from "@/type/Board";
 import { Space } from "@/type/Space";
 import { EditSpaceModal } from "./(component)/EditSpaceModal";
+import UserMenu from "./(component)/UserMenu";
 
 const font = "var(--font-mcm)";
 
@@ -185,7 +186,7 @@ export default function DashboardClient({
   const [searchVal, setSearchVal] = useState("");
   const [searchFoc, setSearchFoc] = useState(false);
   const [activeNav, setActiveNav] = useState("home");
-  const [avatarMenu, setAvatarMenu] = useState(false);
+
   const [inviteOpen, setInviteOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [spaceOpen, setSpaceOpen] = useState(false);
@@ -197,6 +198,13 @@ export default function DashboardClient({
   const [renameIcon, setRenameIcon] = useState(SPACE_ICONS[0]);
   const [spaces, setSpaces] = useState<Space[]>(initialSpaces);
   const [editableSpaces, setEditableSpaces] = useState<Space[]>([]);
+  const [currentUser, setCurrentUser] = useState<{
+    name: string;
+    email: string;
+  }>({
+    name: "Người dùng",
+    email: "",
+  });
   const [toast, setToast] = useState<{
     show: boolean;
     message: string;
@@ -227,6 +235,25 @@ export default function DashboardClient({
     void (async () => {
       const list = await getEditableSpaces();
       setEditableSpaces(list || []);
+    })();
+  }, []);
+
+  useEffect(() => {
+    void (async () => {
+      const { data } = await supabase.auth.getUser();
+      const user = data.user;
+      if (!user) return;
+
+      const name =
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        user.email?.split("@")[0] ||
+        "Người dùng";
+
+      setCurrentUser({
+        name,
+        email: user.email ?? "",
+      });
     })();
   }, []);
 
@@ -422,7 +449,6 @@ export default function DashboardClient({
   }
 
   const handleLogout = async () => {
-    setAvatarMenu(false);
     const { error } = await supabase.auth.signOut();
 
     if (error) {
@@ -488,7 +514,7 @@ export default function DashboardClient({
                   color: C.ink,
                 }}
               >
-                S
+                {(currentUser.name || "").trim().charAt(0).toUpperCase() || "U"}
               </div>
               <div>
                 <div
@@ -500,7 +526,7 @@ export default function DashboardClient({
                     letterSpacing: 0.2,
                   }}
                 >
-                  Startup Inc.
+                  {currentUser.name}
                 </div>
                 <div
                   style={{
@@ -836,171 +862,11 @@ export default function DashboardClient({
             <IconBtn title="Thông báo">
               <Bell style={{ width: 16, height: 16 }} />
             </IconBtn>
-
-            <div style={{ position: "relative" }}>
-              <div
-                onClick={() => setAvatarMenu(!avatarMenu)}
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: "50%",
-                  background: `linear-gradient(135deg, ${C.terra}, ${C.mustard})`,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                  border: `2px solid ${avatarMenu ? C.terra : "transparent"}`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontFamily: font,
-                  fontWeight: 700,
-                  fontSize: 13,
-                  color: "#fff",
-                  transition: `border-color 0.15s ease`,
-                }}
-              >
-                H
-              </div>
-
-              {avatarMenu && (
-                <>
-                  <div
-                    style={{ position: "fixed", inset: 0, zIndex: 90 }}
-                    onClick={() => setAvatarMenu(false)}
-                  />
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: "calc(100% + 8px)",
-                      right: 0,
-                      background: C.white,
-                      borderRadius: 6,
-                      padding: 8,
-                      border: `1px solid rgba(44,36,22,0.10)`,
-                      boxShadow:
-                        "0 12px 40px rgba(44,36,22,0.16), 0 4px 12px rgba(44,36,22,0.08)",
-                      zIndex: 100,
-                      minWidth: 200,
-                    }}
-                  >
-                    <div
-                      style={{
-                        padding: "8px 10px 10px",
-                        borderBottom: `1px solid rgba(44,36,22,0.08)`,
-                        marginBottom: 4,
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontFamily: font,
-                          fontWeight: 700,
-                          fontSize: 13,
-                          color: C.ink,
-                        }}
-                      >
-                        Hoàng Phúc
-                      </div>
-                      <div
-                        style={{
-                          fontFamily: font,
-                          fontWeight: 400,
-                          fontSize: 11,
-                          color: C.muted,
-                          marginTop: 2,
-                        }}
-                      >
-                        hoangphuc@startup.io
-                      </div>
-                    </div>
-                    {[
-                      {
-                        label: "👤 Hồ sơ cá nhân",
-                        action: () => {
-                          router.push("/profile");
-                          setAvatarMenu(false);
-                        },
-                      },
-                      {
-                        label: "⚙️ Cài đặt",
-                        action: () => setAvatarMenu(false),
-                      },
-                      {
-                        label: "⚡ Nâng cấp Pro",
-                        action: () => setAvatarMenu(false),
-                      },
-                    ].map((item) => (
-                      <button
-                        key={item.label}
-                        onClick={item.action}
-                        style={{
-                          width: "100%",
-                          display: "block",
-                          textAlign: "left",
-                          padding: "8px 10px",
-                          border: "none",
-                          background: "transparent",
-                          borderRadius: 3,
-                          cursor: "pointer",
-                          fontFamily: font,
-                          fontWeight: 500,
-                          fontSize: 13,
-                          color: C.inkMid,
-                          transition: "all 0.12s ease",
-                        }}
-                        onMouseEnter={(e) => {
-                          (e.currentTarget as HTMLElement).style.background =
-                            C.bgLight;
-                          (e.currentTarget as HTMLElement).style.color =
-                            C.terra;
-                        }}
-                        onMouseLeave={(e) => {
-                          (e.currentTarget as HTMLElement).style.background =
-                            "transparent";
-                          (e.currentTarget as HTMLElement).style.color =
-                            C.inkMid;
-                        }}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                    <div
-                      style={{
-                        borderTop: `1px solid rgba(44,36,22,0.08)`,
-                        marginTop: 4,
-                        paddingTop: 4,
-                      }}
-                    >
-                      <button
-                        onClick={handleLogout}
-                        style={{
-                          width: "100%",
-                          display: "block",
-                          textAlign: "left",
-                          padding: "8px 10px",
-                          border: "none",
-                          background: "transparent",
-                          borderRadius: 3,
-                          cursor: "pointer",
-                          fontFamily: font,
-                          fontWeight: 500,
-                          fontSize: 13,
-                          color: C.coral,
-                        }}
-                        onMouseEnter={(e) => {
-                          (e.currentTarget as HTMLElement).style.background =
-                            "#fdf0ef";
-                        }}
-                        onMouseLeave={(e) => {
-                          (e.currentTarget as HTMLElement).style.background =
-                            "transparent";
-                        }}
-                      >
-                        🚪 Đăng xuất
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
+            <UserMenu
+              onLogout={handleLogout}
+              userName={currentUser.name}
+              userEmail={currentUser.email}
+            />
           </div>
         </header>
 
