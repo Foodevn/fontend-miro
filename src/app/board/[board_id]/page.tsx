@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 
 import {
   MoreHorizontal,
@@ -27,6 +27,8 @@ const font = "var(--font-mcm)";
 
 export default function BoardEditor() {
   const router = useRouter();
+  const params = useParams();
+  const boardId = params.board_id as string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 
   const [collaborators] = useState([
@@ -355,7 +357,7 @@ export default function BoardEditor() {
 
       {/* ── Canvas ── */}
       <div style={{ flex: 1, position: "relative", minHeight: 0 }}>
-        <TldrawWrapper />
+        <TldrawWrapper boardId={boardId} />
       </div>
     </div>
   );
