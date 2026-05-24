@@ -88,7 +88,7 @@ const MemberList = ({ spaceId }: MemberListProps) => {
 
       const { data: memberRows, error: membersError } = await supabase
         .from("space_members")
-        .select("id, role, user_id, users ( id, email, full_name )")
+        .select("id, role, user_id, user_name, users ( id, email, full_name )")
         .eq("space_id", spaceId)
         .order("joined_at", { ascending: true });
 
@@ -104,8 +104,9 @@ const MemberList = ({ spaceId }: MemberListProps) => {
       const mapped = (memberRows ?? []).map((row) => {
         const user = Array.isArray(row.users) ? row.users[0] : row.users;
         const email = user?.email ?? "";
+        // Use user_name from space_members if available, fallback to users.full_name or email
         const name =
-          user?.full_name || (email ? email.split("@")[0] : "Member");
+          row.user_name || user?.full_name || (email ? email.split("@")[0] : "Member");
         const seed = email || name;
 
         return {

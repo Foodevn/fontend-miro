@@ -64,7 +64,7 @@ export async function POST(req: Request) {
 
   const { data: publicUser, error: publicUserError } = await adminClient
     .from("users")
-    .select("id")
+    .select("id, full_name")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -96,6 +96,7 @@ export async function POST(req: Request) {
         space_id: invite.space_id,
         user_id: user.id,
         role: invite.role,
+        user_name: publicUser.full_name || user.email?.split("@")[0] || "Member",
       });
 
     if (insertError) {

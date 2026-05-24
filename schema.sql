@@ -91,6 +91,7 @@ create table public.space_members (
   id        uuid primary key default gen_random_uuid(),
   space_id  uuid not null references public.spaces(id) on delete cascade,
   user_id   uuid not null references public.users(id) on delete cascade,
+  user_name text,
   role      text not null default 'viewer'
             check (role in ('admin', 'editor', 'viewer')),
   joined_at timestamptz default now(),
@@ -184,6 +185,9 @@ create trigger trg_set_board_creator_name
 
 -- alter table if exists public.boards
 --   add column if not exists created_by_name text;
+
+-- alter table if exists public.space_members
+--   add column if not exists user_name text;
 
 -- =============================================
 -- HELPER FUNCTIONS (private schema)

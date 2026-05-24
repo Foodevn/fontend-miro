@@ -39,141 +39,6 @@ const font = "var(--font-mcm)";
 const SPACE_ICONS = ["◆", "◉", "▲", "⬡", "◈", "★", "⬤", "▪"];
 const supabase = createClient();
 
-function getErrorMessage(err: unknown) {
-  if (err instanceof Error) return err.message;
-  if (typeof err === "string") return err;
-  try {
-    return JSON.stringify(err);
-  } catch {
-    return "Unknown error";
-  }
-}
-
-function slugify(name: string) {
-  const base = name
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9\-]/g, "");
-  return `${base}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-export async function getBoardsByUser(userId?: string) {
-  try {
-    const sup = createClient();
-    let uid = userId;
-    if (!uid) {
-      const userRes = await sup.auth.getUser();
-      uid = (userRes as { data?: { user?: { id: string } } }).data?.user?.id;
-    }
-    if (!uid) return [] as Board[];
-
-    const { data, error } = await sup
-      .from("boards")
-      .select("id,name,content,created_by_name,updated_at,space_id")
-      .eq("created_by", uid)
-      .order("updated_at", { ascending: false });
-
-    if (error) {
-      console.warn(error.message);
-      return [] as Board[];
-    }
-
-    const mapped = (
-      (data ?? []) as Array<{
-        id: string;
-        name: string | null;
-        content: { emoji?: string } | null;
-        created_by_name: string | null;
-        updated_at: string | null;
-      }>
-    ).map((r) => ({
-      id: r.id,
-      name: r.name ?? "Untitled",
-      emoji: (r.content && r.content.emoji) || "▪",
-      modifier: "",
-      date: r.updated_at ? new Date(r.updated_at).toLocaleString() : "",
-      owner: r.created_by_name ?? "",
-      color: C.terra,
-    }));
-
-    return mapped as Board[];
-  } catch (err: unknown) {
-    console.warn(err);
-    return [] as Board[];
-  }
-}
-
-async function getEditableSpaces() {
-  try {
-    const userRes = await supabase.auth.getUser();
-    const uid = (userRes as { data?: { user?: { id: string } } }).data?.user
-      ?.id;
-    if (!uid) return [] as Space[];
-
-    const { data: memberships, error: memErr } = await supabase
-      .from("space_members")
-      .select("space_id,role")
-      .eq("user_id", uid)
-      .in("role", ["admin", "editor"]);
-
-    if (memErr) console.warn("Error fetching memberships", memErr.message);
-
-    const memberSpaceIds = (memberships ?? []) as Array<{
-      space_id: string;
-      role: string;
-    }>;
-    const idsToFetch = Array.from(
-      new Set([...memberSpaceIds.map((m) => m.space_id)]),
-    );
-    const { data: spacesData, error: spacesErr } = await supabase
-      .from("spaces")
-      .select("id,name,color,icon,slug")
-      .in("id", idsToFetch);
-
-    if (spacesErr) {
-      console.warn("Error fetching spaces details", spacesErr.message);
-    }
-
-    return (spacesData as Space[]) || [];
-  } catch (err) {
-    console.warn(err);
-    return [] as Space[];
-  }
-}
-
-async function createBoard(params: {
-  name: string;
-  templateId: string;
-  spaceId: string;
-}) {
-  const { name, templateId, spaceId } = params;
-  const userRes = await supabase.auth.getUser();
-  const userId = (userRes as { data?: { user?: { id: string } } }).data?.user
-    ?.id;
-  if (!userId) throw new Error("Not authenticated");
-
-  // minimal content based on template
-  const content: Record<string, unknown> = {};
-  if (templateId && templateId !== "blank") content.emoji = "▪";
-
-  const { data, error } = await supabase
-    .from("boards")
-    .insert([
-      {
-        space_id: spaceId,
-        created_by: userId,
-        name,
-        content,
-      },
-    ])
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data as Board;
-}
-
 export default function DashboardClient({
   initialSpaces,
 }: {
@@ -285,7 +150,7 @@ export default function DashboardClient({
 
         const { data, error } = await supabase
           .from("boards")
-          .select("id,name,content,created_by,updated_at,space_id")
+          .select("id,name,content,created_by_name,updated_at,space_id")
           .eq("space_id", currentSpaceId)
           .order("updated_at", { ascending: false });
 
@@ -299,7 +164,7 @@ export default function DashboardClient({
             id: string;
             name: string | null;
             content: { emoji?: string } | null;
-            created_by: string | null;
+            created_by_name: string | null;
             updated_at: string | null;
           }>
         ).map((r) => ({
@@ -308,7 +173,7 @@ export default function DashboardClient({
           emoji: (r.content && r.content.emoji) || "▪",
           modifier: "",
           date: r.updated_at ? new Date(r.updated_at).toLocaleString() : "",
-          owner: r.created_by ?? "",
+          owner: r.created_by_name ?? "",
           color: C.terra,
         }));
         console.log("hihi", mapped);
@@ -1363,4 +1228,138 @@ function DeleteSpaceConfirmModal({
       </div>
     </div>
   );
+}
+function getErrorMessage(err: unknown) {
+  if (err instanceof Error) return err.message;
+  if (typeof err === "string") return err;
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return "Unknown error";
+  }
+}
+
+function slugify(name: string) {
+  const base = name
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9\-]/g, "");
+  return `${base}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export async function getBoardsByUser(userId?: string) {
+  try {
+    const sup = createClient();
+    let uid = userId;
+    if (!uid) {
+      const userRes = await sup.auth.getUser();
+      uid = (userRes as { data?: { user?: { id: string } } }).data?.user?.id;
+    }
+    if (!uid) return [] as Board[];
+
+    const { data, error } = await sup
+      .from("boards")
+      .select("id,name,content,created_by_name,updated_at,space_id")
+      .eq("created_by", uid)
+      .order("updated_at", { ascending: false });
+
+    if (error) {
+      console.warn(error.message);
+      return [] as Board[];
+    }
+
+    const mapped = (
+      (data ?? []) as Array<{
+        id: string;
+        name: string | null;
+        content: { emoji?: string } | null;
+        created_by_name: string | null;
+        updated_at: string | null;
+      }>
+    ).map((r) => ({
+      id: r.id,
+      name: r.name ?? "Untitled",
+      emoji: (r.content && r.content.emoji) || "▪",
+      modifier: "",
+      date: r.updated_at ? new Date(r.updated_at).toLocaleString() : "",
+      owner: r.created_by_name ?? "",
+      color: C.terra,
+    }));
+
+    return mapped as Board[];
+  } catch (err: unknown) {
+    console.warn(err);
+    return [] as Board[];
+  }
+}
+
+async function getEditableSpaces() {
+  try {
+    const userRes = await supabase.auth.getUser();
+    const uid = (userRes as { data?: { user?: { id: string } } }).data?.user
+      ?.id;
+    if (!uid) return [] as Space[];
+
+    const { data: memberships, error: memErr } = await supabase
+      .from("space_members")
+      .select("space_id,role")
+      .eq("user_id", uid)
+      .in("role", ["admin", "editor"]);
+
+    if (memErr) console.warn("Error fetching memberships", memErr.message);
+
+    const memberSpaceIds = (memberships ?? []) as Array<{
+      space_id: string;
+      role: string;
+    }>;
+    const idsToFetch = Array.from(
+      new Set([...memberSpaceIds.map((m) => m.space_id)]),
+    );
+    const { data: spacesData, error: spacesErr } = await supabase
+      .from("spaces")
+      .select("id,name,color,icon,slug")
+      .in("id", idsToFetch);
+
+    if (spacesErr) {
+      console.warn("Error fetching spaces details", spacesErr.message);
+    }
+
+    return (spacesData as Space[]) || [];
+  } catch (err) {
+    console.warn(err);
+    return [] as Space[];
+  }
+}
+
+async function createBoard(params: {
+  name: string;
+  templateId: string;
+  spaceId: string;
+}) {
+  const { name, templateId, spaceId } = params;
+  const userRes = await supabase.auth.getUser();
+  const userId = (userRes as { data?: { user?: { id: string } } }).data?.user
+    ?.id;
+  if (!userId) throw new Error("Not authenticated");
+
+  // minimal content based on template
+  const content: Record<string, unknown> = {};
+  if (templateId && templateId !== "blank") content.emoji = "▪";
+
+  const { data, error } = await supabase
+    .from("boards")
+    .insert([
+      {
+        space_id: spaceId,
+        created_by: userId,
+        name,
+        content,
+      },
+    ])
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as Board;
 }

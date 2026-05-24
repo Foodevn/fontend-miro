@@ -14,6 +14,14 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const { data: publicUser } = await adminClient
+    .from("users")
+    .select("full_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const userName = publicUser?.full_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Member";
+
   const { data: ownedSpaces, error: spacesError } = await adminClient
     .from("spaces")
     .select("id")
@@ -27,6 +35,7 @@ export async function POST() {
     space_id: space.id,
     user_id: user.id,
     role: "admin",
+    user_name: userName,
   }));
 
   if (rows.length === 0) {

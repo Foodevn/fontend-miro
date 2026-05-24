@@ -137,7 +137,7 @@ export async function POST(req: Request) {
     });
   }
 
-  const newMembers: Array<{ space_id: string; user_id: string; role: Role }> =
+  const newMembers: Array<{ space_id: string; user_id: string; role: Role; user_name: string }> =
     [];
   Array.from(allowedSpaceIds).forEach((spaceId) => {
     userByEmail.forEach((row) => {
@@ -147,6 +147,7 @@ export async function POST(req: Request) {
           space_id: spaceId,
           user_id: row.id,
           role: role as Role,
+          user_name: row.full_name || row.email.split("@")[0] || "Member",
         });
       }
     });
