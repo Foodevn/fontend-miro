@@ -1,53 +1,33 @@
 import { useState } from "react";
 import { C } from "@/components/clay/color";
 import { shadows } from "@/components/clay/ClayElements";
+import { MoreVertical, Star } from "lucide-react";
+import { RenameBoardModal } from "./RenameBoardModal";
+import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
+import { BoardMenu } from "./BoardMenu";
+import { Board } from "@/type/Board";
 
 const smooth = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
 const font = "var(--font-mcm)";
 
-const boards = [
-  {
-    name: "Chưa đặt tên",
-    emoji: "▪",
-    modifier: "Hoàng Phúc",
-    date: "Hôm nay",
-    owner: "Hoàng Phúc",
-    color: C.mustard,
-  },
-  {
-    name: "AI Playground",
-    emoji: "⬡",
-    modifier: "Hoàng Phúc",
-    date: "Hôm nay",
-    owner: "Hoàng Phúc",
-    color: C.olive,
-  },
-  {
-    name: "Sprint Roadmap Q2",
-    emoji: "◉",
-    modifier: "Alice",
-    date: "Hôm qua",
-    owner: "Alice",
-    color: C.steel,
-  },
-  {
-    name: "UX Research Notes",
-    emoji: "◈",
-    modifier: "Bob",
-    date: "3 ngày trước",
-    owner: "Bob",
-    color: C.coral,
-  },
-];
-
 export function BoardGridCard({
   board,
   onClick,
+  onDelete,
+  onRename,
 }: {
-  board: (typeof boards)[0];
+  board: Board;
   onClick: () => void;
+  onDelete?: (id: string) => void | Promise<void>;
+  onRename?: (id: string, nextName: string) => void | Promise<void>;
 }) {
   const [hov, setHov] = useState(false);
+  const [starred, setStarred] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+
+  const [boardName, setBoardName] = useState(board.name);
   return (
     <div
       onClick={onClick}
@@ -58,14 +38,21 @@ export function BoardGridCard({
         borderRadius: 6,
         border: `1px solid rgba(44,36,22,${hov ? "0.14" : "0.08"})`,
         boxShadow: hov ? shadows.cardHover : shadows.card,
-        transform: hov ? "translateY(-3px)" : "none",
-        transition: `all 0.22s ${smooth}`,
+        transition: `background 0.22s ${smooth}, box-shadow 0.22s ${smooth}, border-color 0.22s ${smooth}`,
         cursor: "pointer",
-        overflow: "hidden",
+        overflow: "visible",
+        position: "relative",
       }}
     >
+      {/* Thumbnail */}
       <div
-        style={{ height: 110, background: board.color, position: "relative" }}
+        style={{
+          height: 110,
+          background: board.color,
+          position: "relative",
+          borderRadius: "6px 6px 0 0",
+          overflow: "hidden",
+        }}
       >
         <span
           style={{
@@ -79,7 +66,72 @@ export function BoardGridCard({
         >
           {board.emoji}
         </span>
+
+        {/* Hover actions overlay */}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: "absolute",
+            top: 7,
+            right: 7,
+            display: "flex",
+            gap: 4,
+            opacity: hov ? 1 : 0,
+            transition: `opacity 0.16s ease`,
+          }}
+        >
+          <button
+            onClick={() => setStarred(!starred)}
+            style={{
+              width: 26,
+              height: 26,
+              borderRadius: 3,
+              border: "none",
+              cursor: "pointer",
+              background: starred ? "#fef3e2" : "rgba(253,248,243,0.88)",
+              backdropFilter: "blur(4px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              boxShadow: "0 2px 6px rgba(44,36,22,0.14)",
+            }}
+          >
+            <Star
+              style={{
+                width: 12,
+                height: 12,
+                color: starred ? C.mustard : C.muted,
+                fill: starred ? C.mustard : "none",
+              }}
+            />
+          </button>
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            style={{
+              width: 26,
+              height: 26,
+              borderRadius: 3,
+              border: "none",
+              cursor: "pointer",
+              background: menuOpen ? C.bgLight : "rgba(253,248,243,0.88)",
+              backdropFilter: "blur(4px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              boxShadow: "0 2px 6px rgba(44,36,22,0.14)",
+            }}
+          >
+            <MoreVertical
+              style={{
+                width: 12,
+                height: 12,
+                color: menuOpen ? C.terra : C.muted,
+              }}
+            />
+          </button>
+        </div>
       </div>
+
       <div
         style={{
           padding: "12px 14px",
@@ -109,6 +161,58 @@ export function BoardGridCard({
           {board.date} · {board.owner}
         </div>
       </div>
+
+      {menuOpen && (
+        <div
+          style={{ position: "absolute", top: 36, right: 7, zIndex: 50 }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <BoardMenu
+            onEdit={() => {
+              setMenuOpen(false);
+              setRenaming(true);
+            }}
+            onDelete={() => {
+              setMenuOpen(false);
+              setConfirmDel(true);
+            }}
+            onClose={() => setMenuOpen(false)}
+          />
+        </div>
+      )}
+      {confirmDel && (
+        <ConfirmDeleteModal
+          boardName={board.name}
+          onConfirm={() => {
+            if (board.id && onDelete) {
+              try {
+                void onDelete(board.id);
+              } catch (err) {
+                console.warn(err);
+              }
+            }
+            setConfirmDel(false);
+          }}
+          onCancel={() => setConfirmDel(false)}
+        />
+      )}
+      {renaming && (
+        <RenameBoardModal
+          currentName={boardName}
+          onConfirm={async (name) => {
+            try {
+              if (board.id && onRename) {
+                await onRename(board.id, name);
+              }
+            } catch (err: unknown) {
+              console.warn(err);
+            }
+            setBoardName(name);
+            setRenaming(false);
+          }}
+          onCancel={() => setRenaming(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
-import DashboardClient, { type Space } from "./DashboardClient";
+import DashboardClient from "./DashboardClient";
 import { createClient } from "@/utils/supabase/server";
+import { Space } from "@/type/Space";
 
 export default async function DashboardPage() {
   const cookieStore = await cookies();

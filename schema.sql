@@ -91,6 +91,7 @@ create table public.space_members (
   id        uuid primary key default gen_random_uuid(),
   space_id  uuid not null references public.spaces(id) on delete cascade,
   user_id   uuid not null references public.users(id) on delete cascade,
+  user_name text,
   role      text not null default 'viewer'
             check (role in ('admin', 'editor', 'viewer')),
   joined_at timestamptz default now(),
@@ -123,6 +124,7 @@ create table public.boards (
   id         uuid primary key default gen_random_uuid(),
   space_id   uuid not null references public.spaces(id) on delete cascade,
   created_by uuid not null references public.users(id),
+  created_by_name text,
   name       text not null default 'Untitled board',
   content    jsonb,
   is_public  boolean default false,
@@ -158,6 +160,22 @@ create index on public.boards (created_by);
 create index on public.boards (updated_at desc);
 create index on public.board_snapshots (board_id, created_at desc);
 
+-- Populate `created_by_name` on insert using the user's stored full_name/email
+create or replace function private.set_board_creator_name()
+returns trigger as $$
+declare
+  nm text;
+begin
+  select coalesce(full_name, email) into nm from public.users where id = NEW.created_by;
+  NEW.created_by_name := nm;
+  return NEW;
+end;
+$$ language plpgsql security definer;
+
+create trigger trg_set_board_creator_name
+  before insert on public.boards
+  for each row execute function private.set_board_creator_name();
+
 -- Backfill / safe-migration: add new columns if table already exists
 -- alter table if exists public.spaces
 --   add column if not exists color text;
@@ -165,6 +183,11 @@ create index on public.board_snapshots (board_id, created_at desc);
 -- alter table if exists public.spaces
 --   add column if not exists icon text;
 
+-- alter table if exists public.boards
+--   add column if not exists created_by_name text;
+
+-- alter table if exists public.space_members
+--   add column if not exists user_name text;
 
 -- =============================================
 -- HELPER FUNCTIONS (private schema)
