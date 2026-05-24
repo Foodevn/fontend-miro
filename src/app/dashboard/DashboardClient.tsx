@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ClayBtn, shadows } from "@/components/clay/ClayElements";
 import { FloatingToast } from "@/components/clay/FloatingToast";
 import { InviteModal } from "./(component)/InviteModal";
@@ -25,6 +25,7 @@ import { C } from "@/components/clay/color";
 import { BoardRow } from "./(component)/BoardRow";
 import { IconBtn } from "./(component)/IconBtn";
 import { BoardGridCard } from "./(component)/BoardGridCard";
+import { NavItem } from "./(component)/NavItem";
 import { CreateBoardModal } from "./(component)/CreateBoardModal";
 import { CreateSpaceModal } from "./(component)/CreateSpaceModal";
 import { createClient } from "@/utils/supabase/client";
@@ -34,73 +35,9 @@ import { EditSpaceModal } from "./(component)/EditSpaceModal";
 import UserMenu from "./(component)/UserMenu";
 
 const font = "var(--font-mcm)";
-const supabase = createClient();
-
-const SPACE_COLORS = [C.terra, C.mustard, C.olive, C.steel, C.coral, C.walnut];
 
 const SPACE_ICONS = ["◆", "◉", "▲", "⬡", "◈", "★", "⬤", "▪"];
-
-export type Space = {
-  id: string;
-  name: string;
-  color?: string;
-  icon?: string;
-  slug?: string;
-};
-
-const boards = [
-  {
-    name: "Chưa đặt tên",
-    emoji: "▪",
-    modifier: "Hoàng Phúc",
-    date: "Hôm nay",
-    owner: "Hoàng Phúc",
-    color: C.mustard,
-  },
-  {
-    name: "AI Playground",
-    emoji: "⬡",
-    modifier: "Hoàng Phúc",
-    date: "Hôm nay",
-    owner: "Hoàng Phúc",
-    color: C.olive,
-  },
-  {
-    name: "Sprint Roadmap Q2",
-    emoji: "◉",
-    modifier: "Alice",
-    date: "Hôm qua",
-    owner: "Alice",
-    color: C.steel,
-  },
-  {
-    name: "UX Research Notes",
-    emoji: "◈",
-    modifier: "Bob",
-    date: "3 ngày trước",
-    owner: "Bob",
-    color: C.coral,
-  },
-];
-
-function getErrorMessage(err: unknown) {
-  if (err instanceof Error) return err.message;
-  if (typeof err === "string") return err;
-  try {
-    return JSON.stringify(err);
-  } catch {
-    return "Unknown error";
-  }
-}
-
-function slugify(name: string) {
-  const base = name
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9\-]/g, "");
-  return `${base}-${Math.random().toString(36).slice(2, 8)}`;
-}
+const supabase = createClient();
 
 export default function DashboardClient({
   initialSpaces,
@@ -141,7 +78,6 @@ export default function DashboardClient({
     message: "",
     tone: "success",
   });
-  const [spaces, setSpaces] = useState<Space[]>(initialSpaces);
 
   const showToast = (
     message: string,
@@ -266,25 +202,6 @@ export default function DashboardClient({
     }
   }
 
-  const fetchBoardsBySpace = useCallback(async (spaceId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from("boards")
-        .select(
-          "id,space_id,created_by,name,content,is_public,created_at,updated_at",
-        )
-        .eq("space_id", spaceId)
-        .order("updated_at", { ascending: false });
-      if (error) {
-        showToast(error.message, "error");
-        return;
-      }
-      setBoards((data as Board[]) || []);
-    } catch (err: unknown) {
-      showToast(getErrorMessage(err) || "Lỗi khi tải boards", "error");
-    }
-  }, []);
-
   async function handleCreateSpace(space: {
     name: string;
     color: string;
@@ -395,16 +312,6 @@ export default function DashboardClient({
     }
   }
 
-  useEffect(() => {
-    if (selectedSpace?.id) {
-      // eslint-disable-next-line
-      void fetchBoardsBySpace(selectedSpace.id);
-    } else {
-      setBoards([]);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSpace?.id]);
-
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();
 
@@ -471,7 +378,7 @@ export default function DashboardClient({
                   color: C.ink,
                 }}
               >
-                S
+                {(currentUser.name || "").trim().charAt(0).toUpperCase() || "U"}
               </div>
               <div>
                 <div
@@ -483,7 +390,7 @@ export default function DashboardClient({
                     letterSpacing: 0.2,
                   }}
                 >
-                  Startup Inc.
+                  {currentUser.name}
                 </div>
                 <div
                   style={{
@@ -566,7 +473,10 @@ export default function DashboardClient({
             icon={<Home style={{ width: 14, height: 14 }} />}
             label="Trang chủ"
             active={activeNav === "home"}
-            onClick={() => setActiveNav("home")}
+            onClick={() => {
+              setActiveNav("home");
+              router.push(`/dashboard`);
+            }}
           />
           <NavItem
             icon={<Clock style={{ width: 14, height: 14 }} />}
@@ -987,9 +897,51 @@ export default function DashboardClient({
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {boards.map((b) => (
                 <BoardRow
-                  key={b.name}
+                  key={b.id ?? b.name}
                   board={b}
-                  onClick={() => router.push("/board/1")}
+                  onClick={() => router.push(`/board/${b.id ?? ""}`)}
+                  onDelete={async (id: string) => {
+                    try {
+                      const { error } = await supabase
+                        .from("boards")
+                        .delete()
+                        .eq("id", id);
+                      if (error) {
+                        showToast(error.message, "error");
+                        return;
+                      }
+                      setBoards((cur) => cur.filter((x) => x.id !== id));
+                      showToast("Xóa board thành công", "success");
+                    } catch (err: unknown) {
+                      showToast(
+                        getErrorMessage(err) || "Lỗi khi xóa board",
+                        "error",
+                      );
+                    }
+                  }}
+                  onRename={async (id: string, nextName: string) => {
+                    try {
+                      const { error } = await supabase
+                        .from("boards")
+                        .update({ name: nextName })
+                        .eq("id", id);
+                      if (error) {
+                        showToast(error.message, "error");
+                        return;
+                      }
+                      setBoards((cur) =>
+                        cur.map((br) =>
+                          br.id === id ? { ...br, name: nextName } : br,
+                        ),
+                      );
+                      showToast("Đổi tên board thành công", "success");
+                    } catch (err: unknown) {
+                      showToast(
+                        getErrorMessage(err) || "Lỗi khi đổi tên board",
+                        "error",
+                      );
+                    }
+                  }}
                 />
               ))}
             </div>
@@ -1005,7 +957,49 @@ export default function DashboardClient({
                 <BoardGridCard
                   key={b.name}
                   board={b}
-                  onClick={() => router.push("/board/1")}
+                  onClick={() => router.push(`/board/${b.id ?? ""}`)}
+                  onDelete={async (id: string) => {
+                    try {
+                      const { error } = await supabase
+                        .from("boards")
+                        .delete()
+                        .eq("id", id);
+                      if (error) {
+                        showToast(error.message, "error");
+                        return;
+                      }
+                      setBoards((cur) => cur.filter((x) => x.id !== id));
+                      showToast("Xóa board thành công", "success");
+                    } catch (err: unknown) {
+                      showToast(
+                        getErrorMessage(err) || "Lỗi khi xóa board",
+                        "error",
+                      );
+                    }
+                  }}
+                  onRename={async (id: string, nextName: string) => {
+                    try {
+                      const { error } = await supabase
+                        .from("boards")
+                        .update({ name: nextName })
+                        .eq("id", id);
+                      if (error) {
+                        showToast(error.message, "error");
+                        return;
+                      }
+                      setBoards((cur) =>
+                        cur.map((br) =>
+                          br.id === id ? { ...br, name: nextName } : br,
+                        ),
+                      );
+                      showToast("Đổi tên board thành công", "success");
+                    } catch (err: unknown) {
+                      showToast(
+                        getErrorMessage(err) || "Lỗi khi đổi tên board",
+                        "error",
+                      );
+                    }
+                  }}
                 />
               ))}
             </div>
@@ -1022,9 +1016,19 @@ export default function DashboardClient({
       {createOpen && (
         <CreateBoardModal
           onClose={() => setCreateOpen(false)}
-          onConfirm={() => {
-            setCreateOpen(false);
-            router.push("/board/1");
+          availableSpaces={editableSpaces}
+          onConfirm={async (name, templateId, spaceId) => {
+            try {
+              const board = (await createBoard({
+                name,
+                templateId,
+                spaceId,
+              })) as Board;
+              setCreateOpen(false);
+              router.push(`/board/${board.id}`);
+            } catch (err: unknown) {
+              showToast(getErrorMessage(err) || "Lỗi khi tạo board", "error");
+            }
           }}
         />
       )}
@@ -1069,287 +1073,14 @@ export default function DashboardClient({
         message={toast.message}
         tone={toast.tone}
       />
-      <style>{`\n        @media (max-width: 640px) {\n          .col-owner { display: none !important; }\n          .col-date  { display: none !important; }\n        }\n      `}</style>
-    </div>
-  );
-}
-
-function EditSpaceModal({
-  spaceName,
-  value,
-  color,
-  icon,
-  onChange,
-  onChangeColor,
-  onChangeIcon,
-  onClose,
-  onConfirm,
-}: {
-  spaceName: string;
-  value: string;
-  color: string;
-  icon: string;
-  onChange: (value: string) => void;
-  onChangeColor: (value: string) => void;
-  onChangeIcon: (value: string) => void;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  const [visible, setVisible] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    requestAnimationFrame(() => setVisible(true));
-    setTimeout(() => inputRef.current?.focus(), 120);
-  });
-
-  function close() {
-    setVisible(false);
-    setTimeout(onClose, 180);
-  }
-
-  return (
-    <div
-      onClick={close}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 240,
-        background: `rgba(44, 36, 22, ${visible ? 0.48 : 0})`,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 24,
-        backdropFilter: visible ? "blur(2px)" : "none",
-        transition:
-          "background 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94), backdrop-filter 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: "100%",
-          maxWidth: 460,
-          background: C.white,
-          borderRadius: 8,
-          border: `1px solid rgba(44,36,22,0.10)`,
-          boxShadow:
-            "0 24px 80px rgba(44,36,22,0.24), 0 8px 24px rgba(44,36,22,0.12)",
-          overflow: "hidden",
-          transform: visible
-            ? "translateY(0) scale(1)"
-            : "translateY(20px) scale(0.97)",
-          opacity: visible ? 1 : 0,
-          transition:
-            "transform 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "20px 24px 0",
-          }}
-        >
-          <div>
-            <h2
-              style={{
-                margin: 0,
-                fontFamily: font,
-                fontWeight: 800,
-                fontSize: 16,
-                color: C.ink,
-              }}
-            >
-              Đổi tên không gian
-            </h2>
-            <div
-              style={{
-                marginTop: 4,
-                fontFamily: font,
-                fontSize: 12,
-                color: C.muted,
-              }}
-            >
-              Đang chỉnh sửa: {spaceName}
-            </div>
-          </div>
-          <button
-            onClick={close}
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 4,
-              border: "none",
-              cursor: "pointer",
-              background: "transparent",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: C.muted,
-            }}
-          >
-            <X style={{ width: 16, height: 16 }} />
-          </button>
-        </div>
-        <div
-          style={{
-            height: 1,
-            background: "rgba(44,36,22,0.07)",
-            margin: "18px 0 0",
-          }}
-        />
-        <div
-          style={{
-            padding: "22px 24px 24px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 18,
-          }}
-        >
-          <div>
-            <label
-              style={{
-                display: "block",
-                marginBottom: 8,
-                fontFamily: font,
-                fontWeight: 700,
-                fontSize: 10,
-                color: C.inkMid,
-                letterSpacing: 1.4,
-                textTransform: "uppercase",
-              }}
-            >
-              Tên mới
-            </label>
-            <input
-              ref={inputRef}
-              value={value}
-              onChange={(e) => onChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") onConfirm();
-              }}
-              style={{
-                width: "100%",
-                padding: "11px 14px",
-                background: C.bgLight,
-                border: `1.5px solid rgba(44,36,22,0.14)`,
-                borderRadius: 4,
-                fontFamily: font,
-                fontWeight: 500,
-                fontSize: 13,
-                color: C.ink,
-                outline: "none",
-                boxShadow: shadows.input,
-                transition: "all 0.18s ease",
-                boxSizing: "border-box",
-              }}
-            />
-          </div>
-
-          <div
-            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}
-          >
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: 8,
-                  fontFamily: font,
-                  fontWeight: 700,
-                  fontSize: 10,
-                  color: C.inkMid,
-                  letterSpacing: 1.4,
-                  textTransform: "uppercase",
-                }}
-              >
-                Màu sắc
-              </label>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {SPACE_COLORS.map((item) => (
-                  <button
-                    key={item}
-                    onClick={() => onChangeColor(item)}
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: "50%",
-                      border: "none",
-                      cursor: "pointer",
-                      background: item,
-                      outline:
-                        color === item
-                          ? `2px solid ${C.ink}`
-                          : "2px solid transparent",
-                      outlineOffset: 2,
-                      boxShadow: color === item ? shadows.badge : "none",
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  marginBottom: 8,
-                  fontFamily: font,
-                  fontWeight: 700,
-                  fontSize: 10,
-                  color: C.inkMid,
-                  letterSpacing: 1.4,
-                  textTransform: "uppercase",
-                }}
-              >
-                Biểu tượng
-              </label>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {SPACE_ICONS.map((item) => (
-                  <button
-                    key={item}
-                    onClick={() => onChangeIcon(item)}
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: 4,
-                      border: "none",
-                      cursor: "pointer",
-                      background: icon === item ? color : C.bgLight,
-                      color: icon === item ? C.white : C.inkMid,
-                      fontSize: 13,
-                      fontWeight: 700,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      boxShadow: icon === item ? shadows.badge : "none",
-                    }}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div
-          style={{
-            padding: "0 24px 22px",
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 10,
-          }}
-        >
-          <ClayBtn variant="ghost" size="sm" onClick={close}>
-            Hủy
-          </ClayBtn>
-          <ClayBtn variant="primary" size="sm" onClick={onConfirm}>
-            <Edit style={{ width: 13, height: 13 }} />
-            Lưu thay đổi
-          </ClayBtn>
-        </div>
-      </div>
+      <style>
+        {`       
+        @media (max-width: 640px) {         .
+        col-owner { display: none !important; }         
+        .col-date  { display: none !important; }
+        }      
+      `}
+      </style>
     </div>
   );
 }
@@ -1497,4 +1228,138 @@ function DeleteSpaceConfirmModal({
       </div>
     </div>
   );
+}
+function getErrorMessage(err: unknown) {
+  if (err instanceof Error) return err.message;
+  if (typeof err === "string") return err;
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return "Unknown error";
+  }
+}
+
+function slugify(name: string) {
+  const base = name
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9\-]/g, "");
+  return `${base}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export async function getBoardsByUser(userId?: string) {
+  try {
+    const sup = createClient();
+    let uid = userId;
+    if (!uid) {
+      const userRes = await sup.auth.getUser();
+      uid = (userRes as { data?: { user?: { id: string } } }).data?.user?.id;
+    }
+    if (!uid) return [] as Board[];
+
+    const { data, error } = await sup
+      .from("boards")
+      .select("id,name,content,created_by_name,updated_at,space_id")
+      .eq("created_by", uid)
+      .order("updated_at", { ascending: false });
+
+    if (error) {
+      console.warn(error.message);
+      return [] as Board[];
+    }
+
+    const mapped = (
+      (data ?? []) as Array<{
+        id: string;
+        name: string | null;
+        content: { emoji?: string } | null;
+        created_by_name: string | null;
+        updated_at: string | null;
+      }>
+    ).map((r) => ({
+      id: r.id,
+      name: r.name ?? "Untitled",
+      emoji: (r.content && r.content.emoji) || "▪",
+      modifier: "",
+      date: r.updated_at ? new Date(r.updated_at).toLocaleString() : "",
+      owner: r.created_by_name ?? "",
+      color: C.terra,
+    }));
+
+    return mapped as Board[];
+  } catch (err: unknown) {
+    console.warn(err);
+    return [] as Board[];
+  }
+}
+
+async function getEditableSpaces() {
+  try {
+    const userRes = await supabase.auth.getUser();
+    const uid = (userRes as { data?: { user?: { id: string } } }).data?.user
+      ?.id;
+    if (!uid) return [] as Space[];
+
+    const { data: memberships, error: memErr } = await supabase
+      .from("space_members")
+      .select("space_id,role")
+      .eq("user_id", uid)
+      .in("role", ["admin", "editor"]);
+
+    if (memErr) console.warn("Error fetching memberships", memErr.message);
+
+    const memberSpaceIds = (memberships ?? []) as Array<{
+      space_id: string;
+      role: string;
+    }>;
+    const idsToFetch = Array.from(
+      new Set([...memberSpaceIds.map((m) => m.space_id)]),
+    );
+    const { data: spacesData, error: spacesErr } = await supabase
+      .from("spaces")
+      .select("id,name,color,icon,slug")
+      .in("id", idsToFetch);
+
+    if (spacesErr) {
+      console.warn("Error fetching spaces details", spacesErr.message);
+    }
+
+    return (spacesData as Space[]) || [];
+  } catch (err) {
+    console.warn(err);
+    return [] as Space[];
+  }
+}
+
+async function createBoard(params: {
+  name: string;
+  templateId: string;
+  spaceId: string;
+}) {
+  const { name, templateId, spaceId } = params;
+  const userRes = await supabase.auth.getUser();
+  const userId = (userRes as { data?: { user?: { id: string } } }).data?.user
+    ?.id;
+  if (!userId) throw new Error("Not authenticated");
+
+  // minimal content based on template
+  const content: Record<string, unknown> = {};
+  if (templateId && templateId !== "blank") content.emoji = "▪";
+
+  const { data, error } = await supabase
+    .from("boards")
+    .insert([
+      {
+        space_id: spaceId,
+        created_by: userId,
+        name,
+        content,
+      },
+    ])
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as Board;
 }
