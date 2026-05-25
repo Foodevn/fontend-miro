@@ -14,6 +14,7 @@ type InviteRow = {
 type MemberRow = {
   id: string;
   email: string;
+  full_name: string | null;
 };
 
 const roleSet = new Set<Role>(["admin", "editor", "viewer"]);
@@ -103,7 +104,7 @@ export async function POST(req: Request) {
 
   const { data: userRows, error: usersError } = await adminClient
     .from("users")
-    .select("id,email")
+    .select("id,email,full_name")
     .in("email", emails);
 
   if (usersError) {
@@ -137,8 +138,12 @@ export async function POST(req: Request) {
     });
   }
 
-  const newMembers: Array<{ space_id: string; user_id: string; role: Role; user_name: string }> =
-    [];
+  const newMembers: Array<{
+    space_id: string;
+    user_id: string;
+    role: Role;
+    user_name: string;
+  }> = [];
   Array.from(allowedSpaceIds).forEach((spaceId) => {
     userByEmail.forEach((row) => {
       const key = `${spaceId}:${row.id}`;

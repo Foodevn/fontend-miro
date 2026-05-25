@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.env.local
+.env.development
+.agents
+Dockerfile
+docker-compose.yml
+npm-debug.log
+README.md
