@@ -96,6 +96,15 @@ export default function DashboardClient({
   const [boardsLoading, setBoardsLoading] = useState(true);
   const currentSpaceId = searchParams.get("space");
   const boardSkeletonCount = view === "list" ? 6 : 8;
+  const normalizedSearch = searchVal.trim().toLowerCase();
+  const hasSearch = normalizedSearch.length > 0;
+  const filteredBoards = hasSearch
+    ? boards.filter((board) => {
+        const haystack =
+          `${board.name ?? ""} ${board.owner ?? ""}`.toLowerCase();
+        return haystack.includes(normalizedSearch);
+      })
+    : boards;
 
   async function refreshEditableSpaces() {
     const list = await getEditableSpaces();
@@ -996,9 +1005,51 @@ export default function DashboardClient({
                 <Plus style={{ width: 13, height: 13 }} /> Tạo board
               </ClayBtn>
             </div>
+          ) : filteredBoards.length === 0 ? (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 12,
+                padding: "30px 20px",
+                borderRadius: 12,
+                border: "1px dashed rgba(44,36,22,0.18)",
+                background: C.bgLight,
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: font,
+                  fontWeight: 700,
+                  fontSize: 16,
+                  color: C.ink,
+                }}
+              >
+                Không tìm thấy board phù hợp
+              </div>
+              <div
+                style={{
+                  fontFamily: font,
+                  fontWeight: 500,
+                  fontSize: 12,
+                  color: C.muted,
+                }}
+              >
+                Thử từ khóa khác hoặc xóa bộ lọc.
+              </div>
+              <ClayBtn
+                variant="ghost"
+                size="sm"
+                onClick={() => setSearchVal("")}
+              >
+                Xóa tìm kiếm
+              </ClayBtn>
+            </div>
           ) : view === "list" ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {boards.map((b) => (
+              {filteredBoards.map((b) => (
                 <BoardRow
                   key={b.id ?? b.name}
                   board={b}
@@ -1056,7 +1107,7 @@ export default function DashboardClient({
                 gap: 14,
               }}
             >
-              {boards.map((b) => (
+              {filteredBoards.map((b) => (
                 <BoardGridCard
                   key={b.name}
                   board={b}
