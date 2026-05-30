@@ -97,10 +97,14 @@ export default function DashboardClient({
   const currentSpaceId = searchParams.get("space");
   const boardSkeletonCount = view === "list" ? 6 : 8;
 
+  async function refreshEditableSpaces() {
+    const list = await getEditableSpaces();
+    setEditableSpaces(list || []);
+  }
+
   useEffect(() => {
     void (async () => {
-      const list = await getEditableSpaces();
-      setEditableSpaces(list || []);
+      await refreshEditableSpaces();
     })();
   }, []);
 
@@ -243,6 +247,7 @@ export default function DashboardClient({
       showToast("Tạo không gian thành công", "success");
       await ensureOwnerMembership();
       await fetchSpaces();
+      await refreshEditableSpaces();
     } catch (err: unknown) {
       showToast(getErrorMessage(err) || "Lỗi khi tạo space", "error");
     }
@@ -296,6 +301,7 @@ export default function DashboardClient({
       setRenameOpen(false);
       setSelectedSpace(null);
       await fetchSpaces();
+      await refreshEditableSpaces();
     } catch (err: unknown) {
       showToast(getErrorMessage(err) || "Lỗi khi đổi tên", "error");
     }
@@ -317,6 +323,7 @@ export default function DashboardClient({
       setDeleteOpen(false);
       setSelectedSpace(null);
       await fetchSpaces();
+      await refreshEditableSpaces();
     } catch (err: unknown) {
       showToast(getErrorMessage(err) || "Lỗi khi xóa", "error");
     }
