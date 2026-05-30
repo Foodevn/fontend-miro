@@ -93,7 +93,9 @@ export default function DashboardClient({
   };
 
   const [boards, setBoards] = useState<Board[]>([]);
+  const [boardsLoading, setBoardsLoading] = useState(true);
   const currentSpaceId = searchParams.get("space");
+  const boardSkeletonCount = view === "list" ? 6 : 8;
 
   useEffect(() => {
     void (async () => {
@@ -138,14 +140,17 @@ export default function DashboardClient({
   }
 
   useEffect(() => {
-    async function loadBoards() {
-      if (!currentSpaceId) {
-        const userBoards = await getBoardsByUser();
-        setBoards(userBoards);
-        return;
-      }
+    let active = true;
 
+    async function loadBoards() {
+      setBoardsLoading(true);
       try {
+        if (!currentSpaceId) {
+          const userBoards = await getBoardsByUser();
+          if (active) setBoards(userBoards);
+          return;
+        }
+
         await ensureOwnerMembership();
 
         const { data, error } = await supabase
@@ -177,13 +182,18 @@ export default function DashboardClient({
           color: C.terra,
         }));
         console.log("hihi", mapped);
-        setBoards(mapped);
+        if (active) setBoards(mapped);
       } catch (err: unknown) {
         showToast(getErrorMessage(err) || "Lỗi khi tải boards", "error");
+      } finally {
+        if (active) setBoardsLoading(false);
       }
     }
 
     void loadBoards();
+    return () => {
+      active = false;
+    };
   }, [currentSpaceId]);
 
   async function fetchSpaces() {
@@ -893,7 +903,93 @@ export default function DashboardClient({
             </div>
           </div>
 
-          {view === "list" ? (
+          {boardsLoading ? (
+            view === "list" ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {Array.from({ length: boardSkeletonCount }).map((_, idx) => (
+                  <div
+                    key={`board-skeleton-${idx}`}
+                    style={{
+                      height: 58,
+                      borderRadius: 6,
+                      border: `1px solid rgba(44,36,22,0.08)`,
+                      background:
+                        "linear-gradient(90deg, rgba(44,36,22,0.06) 0%, rgba(44,36,22,0.14) 50%, rgba(44,36,22,0.06) 100%)",
+                      backgroundSize: "240px 100%",
+                      animation: "board-skeleton 1.1s ease-in-out infinite",
+                      animationDelay: `${idx * 0.06}s`,
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+                  gap: 14,
+                }}
+              >
+                {Array.from({ length: boardSkeletonCount }).map((_, idx) => (
+                  <div
+                    key={`board-skeleton-${idx}`}
+                    style={{
+                      height: 140,
+                      borderRadius: 10,
+                      border: `1px solid rgba(44,36,22,0.08)`,
+                      background:
+                        "linear-gradient(90deg, rgba(44,36,22,0.06) 0%, rgba(44,36,22,0.14) 50%, rgba(44,36,22,0.06) 100%)",
+                      backgroundSize: "240px 100%",
+                      animation: "board-skeleton 1.1s ease-in-out infinite",
+                      animationDelay: `${idx * 0.06}s`,
+                    }}
+                  />
+                ))}
+              </div>
+            )
+          ) : boards.length === 0 ? (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 12,
+                padding: "36px 20px",
+                borderRadius: 12,
+                border: "1px dashed rgba(44,36,22,0.18)",
+                background: C.bgLight,
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: font,
+                  fontWeight: 700,
+                  fontSize: 16,
+                  color: C.ink,
+                }}
+              >
+                Chưa có board nào
+              </div>
+              <div
+                style={{
+                  fontFamily: font,
+                  fontWeight: 500,
+                  fontSize: 12,
+                  color: C.muted,
+                }}
+              >
+                Hãy tạo board đầu tiên để bắt đầu làm việc.
+              </div>
+              <ClayBtn
+                variant="primary"
+                size="sm"
+                onClick={() => setCreateOpen(true)}
+              >
+                <Plus style={{ width: 13, height: 13 }} /> Tạo board
+              </ClayBtn>
+            </div>
+          ) : view === "list" ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {boards.map((b) => (
                 <BoardRow
@@ -1078,6 +1174,10 @@ export default function DashboardClient({
         @media (max-width: 640px) {         .
         col-owner { display: none !important; }         
         .col-date  { display: none !important; }
+        }
+        @keyframes board-skeleton {
+          0% { background-position: -240px 0; }
+          100% { background-position: calc(240px + 100%) 0; }
         }      
       `}
       </style>
