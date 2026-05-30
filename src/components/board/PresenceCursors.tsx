@@ -2,20 +2,24 @@
 
 import { useEffect, useState } from "react";
 import type { Awareness } from "y-protocols/awareness";
+import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
+import { Editor } from "tldraw";
 
 interface UserPresence {
   clientId: number;
   userId?: string;
   name: string;
+  avatar?: string;
   color: string;
   cursor: { x: number; y: number } | null;
 }
 
 interface PresenceCursorsProps {
   awareness: Awareness;
+  editor: Editor;
 }
 
-export default function PresenceCursors({ awareness }: PresenceCursorsProps) {
+export default function PresenceCursors({ awareness, editor }: PresenceCursorsProps) {
   const [users, setUsers] = useState<UserPresence[]>([]);
 
   useEffect(() => {
@@ -27,16 +31,24 @@ export default function PresenceCursors({ awareness }: PresenceCursorsProps) {
       states.forEach((state, clientId) => {
         if (clientId === localClientId) return;
         const user = state.user as
-          | { name?: string; color?: string; userId?: string }
+          | { name?: string; color?: string; userId?: string; avatar?: string }
           | undefined;
         const cursor = state.cursor as { x: number; y: number } | null | undefined;
+
+        let screenCursor = null;
+        if (cursor) {
+          // Transform page coordinates to screen coordinates
+          const point = editor.pageToViewport(cursor);
+          screenCursor = { x: point.x, y: point.y };
+        }
 
         result.push({
           clientId,
           userId: user?.userId,
-          name: user?.name || 'Anonymous',
-          color: user?.color || '#999999',
-          cursor: cursor ?? null,
+          name: user?.name || "Anonymous",
+          avatar: user?.avatar,
+          color: user?.color || "#999999",
+          cursor: screenCursor,
         });
       });
 
@@ -50,21 +62,27 @@ export default function PresenceCursors({ awareness }: PresenceCursorsProps) {
       updateUsers();
     };
 
-    awareness.on('change', handler);
+    awareness.on("change", handler);
+
+    // Also listen to camera changes (in tldraw store) to keep cursors aligned
+    const cleanupStore = editor.store.listen(handler, {
+      scope: "session",
+    });
 
     return () => {
-      awareness.off('change', handler);
+      awareness.off("change", handler);
+      cleanupStore();
     };
-  }, [awareness]);
+  }, [awareness, editor]);
 
   return (
     <div
       style={{
-        position: 'fixed',
+        position: "fixed",
         inset: 0,
-        pointerEvents: 'none',
+        pointerEvents: "none",
         zIndex: 1000,
-        overflow: 'hidden',
+        overflow: "hidden",
       }}
     >
       {users.map((user) =>
@@ -72,11 +90,11 @@ export default function PresenceCursors({ awareness }: PresenceCursorsProps) {
           <div
             key={user.clientId}
             style={{
-              position: 'absolute',
+              position: "absolute",
               left: user.cursor.x,
               top: user.cursor.y,
-              transition: 'left 0.12s ease-out, top 0.12s ease-out',
-              pointerEvents: 'none',
+              transition: "left 0.12s ease-out, top 0.12s ease-out",
+              pointerEvents: "none",
             }}
           >
             {/* Cursor arrow SVG */}
@@ -87,7 +105,7 @@ export default function PresenceCursors({ awareness }: PresenceCursorsProps) {
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               style={{
-                filter: 'drop-shadow(1px 1px 1px rgba(0,0,0,0.3))',
+                filter: "drop-shadow(1px 1px 1px rgba(0,0,0,0.3))",
               }}
             >
               <path
@@ -98,28 +116,59 @@ export default function PresenceCursors({ awareness }: PresenceCursorsProps) {
                 strokeLinejoin="round"
               />
             </svg>
-            {/* Name label */}
+            {/* Name label & Avatar */}
             <div
               style={{
-                position: 'absolute',
+                position: "absolute",
                 left: 16,
                 top: 16,
                 background: user.color,
-                color: '#ffffff',
+                color: "#ffffff",
                 fontSize: 11,
                 fontWeight: 600,
-                fontFamily: 'var(--font-mcm), Inter, system-ui, sans-serif',
-                padding: '2px 6px',
-                borderRadius: 4,
-                whiteSpace: 'nowrap',
-                lineHeight: '16px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                fontFamily: "var(--font-mcm), Inter, system-ui, sans-serif",
+                padding: "2px 8px 2px 4px",
+                borderRadius: 20,
+                whiteSpace: "nowrap",
+                lineHeight: "20px",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
               }}
             >
+              {user.avatar ? (
+                <ImageWithFallback
+                  src={user.avatar}
+                  alt={user.name}
+                  width={16}
+                  height={16}
+                  style={{
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    border: "1px solid rgba(255,255,255,0.4)",
+                  }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: "50%",
+                    background: "rgba(255,255,255,0.2)",
+                    fontSize: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {user.name.charAt(0).toUpperCase()}
+                </div>
+              )}
               {user.name}
             </div>
           </div>
-        ) : null
+        ) : null,
       )}
     </div>
   );
