@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { C } from "@/components/clay/color";
+import { ClayBg, ClayCard } from "@/components/clay/ClayElements";
 import AcceptSpaceInviteClient from "./AcceptSpaceInviteClient";
 
 const font = "var(--font-mcm)";
@@ -15,27 +16,41 @@ function LoadingState() {
         alignItems: "center",
         justifyContent: "center",
         padding: "24px 16px",
+        position: "relative",
       }}
     >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 420,
-          background: C.white,
-          borderRadius: 8,
-          border: `1px solid rgba(44,36,22,0.12)`,
-          boxShadow:
-            "0 24px 64px rgba(44,36,22,0.24), 0 8px 20px rgba(44,36,22,0.12)",
-          padding: "24px 22px",
-          textAlign: "center",
-          color: C.muted,
-          fontSize: 12,
-          letterSpacing: 0.4,
-          fontWeight: 700,
-        }}
-      >
-        Dang xu ly...
+      <ClayBg />
+      <div style={{ width: "100%", maxWidth: 420, position: "relative", zIndex: 1 }}>
+        <ClayCard padding="32px 28px">
+          <div
+            style={{
+              padding: "20px 0",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 12,
+              textAlign: "center",
+            }}
+          >
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                border: `3px solid ${C.bgLight}`,
+                borderTop: `3px solid ${C.terra}`,
+                borderRadius: "50%",
+                animation: "spin 0.8s linear infinite",
+              }}
+            />
+            <p style={{ margin: 0, fontSize: 13, color: C.muted, fontWeight: 500 }}>
+              Dang tai...
+            </p>
+          </div>
+        </ClayCard>
       </div>
+      <style>{`
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+      `}</style>
     </div>
   );
 }
