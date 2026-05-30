@@ -45,11 +45,13 @@ export class SocketIOProvider {
 
     this.socket.on('awareness:sync', (data: ArrayBuffer) => {
       const update = new Uint8Array(data);
+      console.log('[SocketIOProvider] Received awareness:sync', update.length);
       applyAwarenessUpdate(this.awareness, update, null);
     });
 
     this.socket.on('awareness:update', (data: ArrayBuffer) => {
       const update = new Uint8Array(data);
+      console.log('[SocketIOProvider] Received awareness:update', update.length);
       applyAwarenessUpdate(this.awareness, update, null);
     });
 

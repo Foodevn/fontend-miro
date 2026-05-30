@@ -107,6 +107,19 @@ export default function TldrawWrapper({ boardId }: TldrawWrapperProps) {
     }
   }, [userData, isReady]);
 
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!editorRef.current || !providerRef.current) return;
+    // Convert screen pixel coords → tldraw page coords
+    const pagePoint = editorRef.current.screenToPage({
+      x: e.clientX,
+      y: e.clientY,
+    });
+    providerRef.current.awareness.setLocalStateField("cursor", {
+      x: pagePoint.x,
+      y: pagePoint.y,
+    });
+  };
+
   const handleMount = (editorInstance: Editor) => {
     setEditor(editorInstance);
     editorRef.current = editorInstance;
@@ -114,15 +127,6 @@ export default function TldrawWrapper({ boardId }: TldrawWrapperProps) {
     if (!doc) return;
 
     const tldrawMap = doc.getMap("tldraw");
-
-    const onPointerMove = () => {
-      if (providerRef.current) {
-        const { x, y } = editorInstance.inputs.currentPagePoint;
-        providerRef.current.awareness.setLocalStateField("cursor", { x, y });
-      }
-    };
-
-    editorInstance.on("pointer-move", onPointerMove);
 
     // Listen for local user changes and sync to Yjs doc
     const cleanupStore = editorInstance.store.listen(
@@ -196,7 +200,6 @@ export default function TldrawWrapper({ boardId }: TldrawWrapperProps) {
 
 
     return () => {
-      editorInstance.off("pointer-move", onPointerMove);
       cleanupStore();
       tldrawMap.unobserve(observer);
     };
@@ -223,7 +226,10 @@ export default function TldrawWrapper({ boardId }: TldrawWrapperProps) {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0 }}>
+    <div
+      style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}
+      onPointerMove={handlePointerMove}
+    >
       <Tldraw onMount={handleMount} />
       {awareness && editor && (
         <PresenceCursors awareness={awareness} editor={editor} />

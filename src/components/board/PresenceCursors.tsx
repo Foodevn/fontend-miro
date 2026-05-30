@@ -30,6 +30,7 @@ export default function PresenceCursors({ awareness, editor }: PresenceCursorsPr
 
       states.forEach((state, clientId) => {
         if (clientId === localClientId) return;
+        console.log(`[PresenceCursors] Found remote user ${clientId}:`, state);
         const user = state.user as
           | { name?: string; color?: string; userId?: string; avatar?: string }
           | undefined;
@@ -37,9 +38,13 @@ export default function PresenceCursors({ awareness, editor }: PresenceCursorsPr
 
         let screenCursor = null;
         if (cursor) {
-          // Transform page coordinates to screen coordinates
-          const point = editor.pageToViewport(cursor);
-          screenCursor = { x: point.x, y: point.y };
+          try {
+            // pageToViewport: tldraw page coords → pixel coords relative to the canvas element
+            const point = editor.pageToViewport(cursor);
+            screenCursor = { x: Math.round(point.x), y: Math.round(point.y) };
+          } catch (e) {
+            console.error("[PresenceCursors] Transformation error:", e);
+          }
         }
 
         result.push({
@@ -78,7 +83,7 @@ export default function PresenceCursors({ awareness, editor }: PresenceCursorsPr
   return (
     <div
       style={{
-        position: "fixed",
+        position: "absolute",
         inset: 0,
         pointerEvents: "none",
         zIndex: 1000,
