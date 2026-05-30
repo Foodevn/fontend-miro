@@ -4,6 +4,7 @@ export type Board = {
   emoji: string;
   modifier: string;
   date: string;
+  updatedAt?: string;
   owner: string;
   color: string;
 };

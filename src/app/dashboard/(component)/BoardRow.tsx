@@ -15,19 +15,32 @@ export function BoardRow({
   onClick,
   onDelete,
   onRename,
+  starred,
+  onToggleStar,
 }: {
   board: Board;
   onClick: () => void;
   onDelete: (id: string) => void;
   onRename?: (id: string, nextName: string) => void | Promise<void>;
+  starred?: boolean;
+  onToggleStar?: (id: string) => void;
 }) {
   const [hov, setHov] = useState(false);
-  const [starred, setStarred] = useState(false);
+  const [localStarred, setLocalStarred] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
 
   const [boardName, setBoardName] = useState(board.name);
+  const isStarred = typeof starred === "boolean" ? starred : localStarred;
+
+  const handleToggleStar = () => {
+    if (board.id && onToggleStar) {
+      onToggleStar(board.id);
+      return;
+    }
+    setLocalStarred((value) => !value);
+  };
   return (
     <div
       onClick={onClick}
@@ -134,14 +147,14 @@ export function BoardRow({
         onClick={(e) => e.stopPropagation()}
       >
         <button
-          onClick={() => setStarred(!starred)}
+          onClick={handleToggleStar}
           style={{
             width: 30,
             height: 30,
             borderRadius: 3,
             border: "none",
             cursor: "pointer",
-            background: starred ? "#fef3e2" : "transparent",
+            background: isStarred ? "#fef3e2" : "transparent",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -152,8 +165,8 @@ export function BoardRow({
             style={{
               width: 14,
               height: 14,
-              color: starred ? C.mustard : C.muted,
-              fill: starred ? C.mustard : "none",
+              color: isStarred ? C.mustard : C.muted,
+              fill: isStarred ? C.mustard : "none",
             }}
           />
         </button>

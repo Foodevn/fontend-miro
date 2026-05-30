@@ -38,6 +38,7 @@ const font = "var(--font-mcm)";
 
 const SPACE_ICONS = ["◆", "◉", "▲", "⬡", "◈", "★", "⬤", "▪"];
 const supabase = createClient();
+const STAR_STORAGE_KEY = "miro.starredBoards";
 
 export default function DashboardClient({
   initialSpaces,
@@ -94,22 +95,106 @@ export default function DashboardClient({
 
   const [boards, setBoards] = useState<Board[]>([]);
   const [boardsLoading, setBoardsLoading] = useState(true);
+  const [starredBoardIds, setStarredBoardIds] = useState<string[]>([]);
   const currentSpaceId = searchParams.get("space");
   const boardSkeletonCount = view === "list" ? 6 : 8;
   const normalizedSearch = searchVal.trim().toLowerCase();
   const hasSearch = normalizedSearch.length > 0;
+
+  const getBoardTime = (board: Board) => {
+    if (board.updatedAt) {
+      const stamp = Date.parse(board.updatedAt);
+      if (!Number.isNaN(stamp)) return stamp;
+    }
+    const fallback = Date.parse(board.date);
+    return Number.isNaN(fallback) ? 0 : fallback;
+  };
+
+  const isStarred = (id?: string) =>
+    id ? starredBoardIds.includes(id) : false;
+
+  const baseBoards = (() => {
+    if (activeNav === "recent") {
+      return [...boards].sort((a, b) => getBoardTime(b) - getBoardTime(a));
+    }
+    if (activeNav === "starred") {
+      return boards.filter((board) => isStarred(board.id));
+    }
+    return boards;
+  })();
+
   const filteredBoards = hasSearch
-    ? boards.filter((board) => {
+    ? baseBoards.filter((board) => {
         const haystack =
           `${board.name ?? ""} ${board.owner ?? ""}`.toLowerCase();
         return haystack.includes(normalizedSearch);
       })
-    : boards;
+    : baseBoards;
+  const listTitle =
+    activeNav === "recent"
+      ? "Gần đây"
+      : activeNav === "starred"
+        ? "Đã đánh dấu"
+        : "Bảng trong nhóm này";
+  const showBoardsEmpty = !boardsLoading && boards.length === 0;
+  const showStarredEmpty =
+    !boardsLoading &&
+    activeNav === "starred" &&
+    boards.length > 0 &&
+    baseBoards.length === 0;
+  const showSearchEmpty =
+    !boardsLoading &&
+    !showBoardsEmpty &&
+    !showStarredEmpty &&
+    hasSearch &&
+    filteredBoards.length === 0;
 
   async function refreshEditableSpaces() {
     const list = await getEditableSpaces();
     setEditableSpaces(list || []);
   }
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STAR_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as string[] | null;
+      if (Array.isArray(parsed)) setStarredBoardIds(parsed);
+    } catch (err) {
+      console.warn("Failed to read starred boards", err);
+    }
+  }, []);
+
+  const toggleStarredBoard = (id: string) => {
+    setStarredBoardIds((current) => {
+      const set = new Set(current);
+      if (set.has(id)) {
+        set.delete(id);
+      } else {
+        set.add(id);
+      }
+      const next = Array.from(set);
+      try {
+        localStorage.setItem(STAR_STORAGE_KEY, JSON.stringify(next));
+      } catch (err) {
+        console.warn("Failed to save starred boards", err);
+      }
+      return next;
+    });
+  };
+
+  const removeStarredBoard = (id: string) => {
+    setStarredBoardIds((current) => {
+      if (!current.includes(id)) return current;
+      const next = current.filter((value) => value !== id);
+      try {
+        localStorage.setItem(STAR_STORAGE_KEY, JSON.stringify(next));
+      } catch (err) {
+        console.warn("Failed to save starred boards", err);
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     void (async () => {
@@ -191,6 +276,7 @@ export default function DashboardClient({
           emoji: (r.content && r.content.emoji) || "▪",
           modifier: "",
           date: r.updated_at ? new Date(r.updated_at).toLocaleString() : "",
+          updatedAt: r.updated_at ?? "",
           owner: r.created_by_name ?? "",
           color: C.terra,
         }));
@@ -782,7 +868,7 @@ export default function DashboardClient({
                 textTransform: "uppercase",
               }}
             >
-              Bảng trong nhóm này
+              {listTitle}
             </h2>
             <div style={{ display: "flex", gap: 8 }}>
               <ClayBtn variant="ghost" size="sm" onClick={() => {}}>
@@ -963,7 +1049,7 @@ export default function DashboardClient({
                 ))}
               </div>
             )
-          ) : boards.length === 0 ? (
+          ) : showBoardsEmpty ? (
             <div
               style={{
                 display: "flex",
@@ -1005,7 +1091,49 @@ export default function DashboardClient({
                 <Plus style={{ width: 13, height: 13 }} /> Tạo board
               </ClayBtn>
             </div>
-          ) : filteredBoards.length === 0 ? (
+          ) : showStarredEmpty ? (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 12,
+                padding: "30px 20px",
+                borderRadius: 12,
+                border: "1px dashed rgba(44,36,22,0.18)",
+                background: C.bgLight,
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: font,
+                  fontWeight: 700,
+                  fontSize: 16,
+                  color: C.ink,
+                }}
+              >
+                Chưa có board được đánh dấu
+              </div>
+              <div
+                style={{
+                  fontFamily: font,
+                  fontWeight: 500,
+                  fontSize: 12,
+                  color: C.muted,
+                }}
+              >
+                Hãy bấm sao trên board để đánh dấu nhanh.
+              </div>
+              <ClayBtn
+                variant="ghost"
+                size="sm"
+                onClick={() => setActiveNav("home")}
+              >
+                Xem tất cả board
+              </ClayBtn>
+            </div>
+          ) : showSearchEmpty ? (
             <div
               style={{
                 display: "flex",
@@ -1053,6 +1181,8 @@ export default function DashboardClient({
                 <BoardRow
                   key={b.id ?? b.name}
                   board={b}
+                  starred={isStarred(b.id)}
+                  onToggleStar={toggleStarredBoard}
                   onClick={() => router.push(`/board/${b.id ?? ""}`)}
                   onDelete={async (id: string) => {
                     try {
@@ -1065,6 +1195,7 @@ export default function DashboardClient({
                         return;
                       }
                       setBoards((cur) => cur.filter((x) => x.id !== id));
+                      removeStarredBoard(id);
                       showToast("Xóa board thành công", "success");
                     } catch (err: unknown) {
                       showToast(
@@ -1111,6 +1242,8 @@ export default function DashboardClient({
                 <BoardGridCard
                   key={b.name}
                   board={b}
+                  starred={isStarred(b.id)}
+                  onToggleStar={toggleStarredBoard}
                   onClick={() => router.push(`/board/${b.id ?? ""}`)}
                   onDelete={async (id: string) => {
                     try {
@@ -1123,6 +1256,7 @@ export default function DashboardClient({
                         return;
                       }
                       setBoards((cur) => cur.filter((x) => x.id !== id));
+                      removeStarredBoard(id);
                       showToast("Xóa board thành công", "success");
                     } catch (err: unknown) {
                       showToast(
@@ -1441,6 +1575,7 @@ export async function getBoardsByUser(userId?: string) {
       emoji: (r.content && r.content.emoji) || "▪",
       modifier: "",
       date: r.updated_at ? new Date(r.updated_at).toLocaleString() : "",
+      updatedAt: r.updated_at ?? "",
       owner: r.created_by_name ?? "",
       color: C.terra,
     }));

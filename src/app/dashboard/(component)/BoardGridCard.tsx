@@ -15,19 +15,32 @@ export function BoardGridCard({
   onClick,
   onDelete,
   onRename,
+  starred,
+  onToggleStar,
 }: {
   board: Board;
   onClick: () => void;
   onDelete?: (id: string) => void | Promise<void>;
   onRename?: (id: string, nextName: string) => void | Promise<void>;
+  starred?: boolean;
+  onToggleStar?: (id: string) => void;
 }) {
   const [hov, setHov] = useState(false);
-  const [starred, setStarred] = useState(false);
+  const [localStarred, setLocalStarred] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
 
   const [boardName, setBoardName] = useState(board.name);
+  const isStarred = typeof starred === "boolean" ? starred : localStarred;
+
+  const handleToggleStar = () => {
+    if (board.id && onToggleStar) {
+      onToggleStar(board.id);
+      return;
+    }
+    setLocalStarred((value) => !value);
+  };
   return (
     <div
       onClick={onClick}
@@ -81,14 +94,14 @@ export function BoardGridCard({
           }}
         >
           <button
-            onClick={() => setStarred(!starred)}
+            onClick={handleToggleStar}
             style={{
               width: 26,
               height: 26,
               borderRadius: 3,
               border: "none",
               cursor: "pointer",
-              background: starred ? "#fef3e2" : "rgba(253,248,243,0.88)",
+              background: isStarred ? "#fef3e2" : "rgba(253,248,243,0.88)",
               backdropFilter: "blur(4px)",
               display: "flex",
               alignItems: "center",
@@ -100,8 +113,8 @@ export function BoardGridCard({
               style={{
                 width: 12,
                 height: 12,
-                color: starred ? C.mustard : C.muted,
-                fill: starred ? C.mustard : "none",
+                color: isStarred ? C.mustard : C.muted,
+                fill: isStarred ? C.mustard : "none",
               }}
             />
           </button>
