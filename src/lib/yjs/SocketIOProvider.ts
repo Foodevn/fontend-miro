@@ -84,6 +84,7 @@ export class SocketIOProvider {
   }
 
   destroy(): void {
+    this.awareness.setLocalState(null);
     this.doc.off('update', this._docUpdateHandler);
     this.awareness.off('update', this._awarenessUpdateHandler);
     this.socket.emit('leave-board', this.boardId);

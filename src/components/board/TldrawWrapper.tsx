@@ -11,16 +11,34 @@ import type { Awareness } from "y-protocols/awareness";
 
 interface TldrawWrapperProps {
   boardId: string;
+  onPresenceChange?: (users: PresenceUser[]) => void;
 }
 
-export default function TldrawWrapper({ boardId }: TldrawWrapperProps) {
+type PresenceUser = {
+  id: string;
+  name: string;
+  color: string;
+  avatar?: string;
+  role?: "admin" | "editor" | "viewer";
+  isLocal: boolean;
+};
+
+export default function TldrawWrapper({
+  boardId,
+  onPresenceChange,
+}: TldrawWrapperProps) {
   const docRef = useRef<Y.Doc | null>(null);
   const providerRef = useRef<SocketIOProvider | null>(null);
   const editorRef = useRef<Editor | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [awareness, setAwareness] = useState<Awareness | null>(null);
   const [isReady, setIsReady] = useState(false);
-  const [userData, setUserData] = useState<{ name: string; avatar?: string; id: string } | null>(null);
+  const [userData, setUserData] = useState<{
+    name: string;
+    avatar?: string;
+    id: string;
+    role?: "admin" | "editor" | "viewer";
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,6 +56,27 @@ export default function TldrawWrapper({ boardId }: TldrawWrapperProps) {
         .eq("id", session.user.id)
         .single();
 
+      let role: "admin" | "editor" | "viewer" | undefined = undefined;
+      const { data: boardRow } = await supabase
+        .from("boards")
+        .select("space_id")
+        .eq("id", boardId)
+        .maybeSingle();
+      if (boardRow?.space_id) {
+        const { data: memberRow } = await supabase
+          .from("space_members")
+          .select("role")
+          .eq("space_id", boardRow.space_id)
+          .eq("user_id", session.user.id)
+          .maybeSingle();
+        const memberRole = memberRow?.role as
+          | "admin"
+          | "editor"
+          | "viewer"
+          | undefined;
+        if (memberRole) role = memberRole;
+      }
+
       if (!cancelled) {
         setUserData({
           id: session.user.id,
@@ -46,6 +85,7 @@ export default function TldrawWrapper({ boardId }: TldrawWrapperProps) {
             session.user.email?.split("@")[0] ||
             "Anonymous",
           avatar: profile?.avatar_url,
+          role,
         });
       }
 
@@ -103,9 +143,55 @@ export default function TldrawWrapper({ boardId }: TldrawWrapperProps) {
         avatar: userData.avatar,
         color: color,
         userId: userData.id,
+        role: userData.role,
       });
     }
   }, [userData, isReady]);
+
+  useEffect(() => {
+    if (!awareness || !onPresenceChange) return;
+
+    const handleChange = () => {
+      const states = awareness.getStates();
+      const localClientId = awareness.clientID;
+      const users: PresenceUser[] = [];
+
+      states.forEach((state, clientId) => {
+        const user = state.user as
+          | {
+              name?: string;
+              color?: string;
+              userId?: string;
+              avatar?: string;
+              role?: "admin" | "editor" | "viewer";
+            }
+          | undefined;
+        if (!user) return;
+        users.push({
+          id: user.userId || String(clientId),
+          name: user.name || "Anonymous",
+          color: user.color || "#999999",
+          avatar: user.avatar,
+          role: user.role,
+          isLocal: clientId === localClientId,
+        });
+      });
+
+      users.sort((a, b) => {
+        if (a.isLocal !== b.isLocal) return a.isLocal ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+
+      onPresenceChange(users);
+    };
+
+    handleChange();
+    awareness.on("change", handleChange);
+
+    return () => {
+      awareness.off("change", handleChange);
+    };
+  }, [awareness, onPresenceChange]);
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!editorRef.current || !providerRef.current) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 
 import {
@@ -24,6 +24,13 @@ const TldrawWrapper = dynamic(
 );
 
 const font = "var(--font-mcm)";
+type PresenceUser = {
+  id: string;
+  name: string;
+  color: string;
+  role?: "editor" | "viewer" | "admin";
+  isLocal?: boolean;
+};
 
 export default function BoardEditor() {
   const router = useRouter();
@@ -31,11 +38,13 @@ export default function BoardEditor() {
   const boardId = params.board_id as string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 
-  const [collaborators] = useState([
-    { id: "1", name: "Bạn", color: "#d97642" },
-    { id: "2", name: "Alice", color: "#7d9ba8" },
-    { id: "3", name: "Bob", color: "#4a7c59" },
-  ]);
+  const [presenceUsers, setPresenceUsers] = useState<PresenceUser[]>([]);
+  const [presenceLoading, setPresenceLoading] = useState(true);
+
+  const handlePresenceChange = useCallback((users: PresenceUser[]) => {
+    setPresenceUsers(users);
+    setPresenceLoading(false);
+  }, []);
 
   const btnBase: React.CSSProperties = {
     display: "flex",
@@ -210,30 +219,86 @@ export default function BoardEditor() {
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {/* Collaborator avatars */}
           <div style={{ display: "flex", alignItems: "center" }}>
-            {collaborators.map((c, i) => (
+            {presenceLoading ? (
               <div
-                key={c.id}
-                title={c.name}
                 style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: "50%",
-                  background: c.color,
-                  border: "2px solid #fdf8f3",
-                  marginLeft: i > 0 ? -6 : 0,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
+                  padding: "4px 10px",
+                  borderRadius: 999,
+                  background: "#f5e6d3",
+                  border: "1px solid rgba(44,36,22,0.12)",
                   fontFamily: font,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: 11,
-                  color: "#fff",
-                  cursor: "pointer",
+                  color: "#8b7355",
                 }}
               >
-                {c.name[0]}
+                Dang tai...
               </div>
-            ))}
+            ) : presenceUsers.length === 0 ? (
+              <div
+                style={{
+                  padding: "4px 10px",
+                  borderRadius: 999,
+                  background: "#f5e6d3",
+                  border: "1px solid rgba(44,36,22,0.12)",
+                  fontFamily: font,
+                  fontWeight: 600,
+                  fontSize: 11,
+                  color: "#8b7355",
+                }}
+              >
+                Chua co nguoi tham gia
+              </div>
+            ) : (
+              presenceUsers.map((user, i) => {
+                const roleLabel = user.role === "viewer" ? "Xem" : "Sua";
+                return (
+                  <div
+                    key={user.id}
+                    title={`${user.isLocal ? "Ban" : user.name} · ${roleLabel}`}
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: "50%",
+                      background: user.color,
+                      border: "2px solid #fdf8f3",
+                      marginLeft: i > 0 ? -6 : 0,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontFamily: font,
+                      fontWeight: 700,
+                      fontSize: 11,
+                      color: "#fff",
+                      cursor: "pointer",
+                      position: "relative",
+                    }}
+                  >
+                    {(user.isLocal ? "B" : user.name[0])?.toUpperCase()}
+                    <span
+                      style={{
+                        position: "absolute",
+                        bottom: -2,
+                        right: -2,
+                        width: 12,
+                        height: 12,
+                        borderRadius: "50%",
+                        background: "#fdf8f3",
+                        border: "1px solid rgba(44,36,22,0.12)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: 8,
+                        fontWeight: 800,
+                        color: roleLabel === "Sua" ? "#d97642" : "#8b7355",
+                      }}
+                    >
+                      {roleLabel === "Sua" ? "S" : "X"}
+                    </span>
+                  </div>
+                );
+              })
+            )}
             <div
               style={{
                 width: 28,
@@ -241,7 +306,7 @@ export default function BoardEditor() {
                 borderRadius: "50%",
                 background: "#f5e6d3",
                 border: "2px solid #fdf8f3",
-                marginLeft: -6,
+                marginLeft: presenceUsers.length > 0 ? -6 : 0,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -357,7 +422,10 @@ export default function BoardEditor() {
 
       {/* ── Canvas ── */}
       <div style={{ flex: 1, position: "relative", minHeight: 0 }}>
-        <TldrawWrapper boardId={boardId} />
+        <TldrawWrapper
+          boardId={boardId}
+          onPresenceChange={handlePresenceChange}
+        />
       </div>
     </div>
   );
